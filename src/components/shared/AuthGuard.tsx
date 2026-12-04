@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from "react";
@@ -10,17 +11,30 @@ interface AuthGuardProps {
     allowedRoles?: ("CUSTOMER" | "PROVIDER" | "ADMIN")[];
 }
 
+const dashboardRoutes = {
+    CUSTOMER: "/customer/dashboard",
+    PROVIDER: "/provider/dashboard",
+    ADMIN: "/admin/dashboard",
+};
+
 export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     const { user, role, isLoading } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
-        if (!isLoading && !user) {
-            router.push("/login");
+        if (isLoading) return;
+
+        if (!user) {
+            router.replace("/login");
+            return;
         }
 
-        if (!isLoading && role && allowedRoles && !allowedRoles.includes(role)) {
-            router.push("/");
+        if (allowedRoles && (!role || !allowedRoles.includes(role))) {
+            if (role && dashboardRoutes[role]) {
+                router.replace(dashboardRoutes[role]);
+            } else {
+                router.replace("/");
+            }
         }
     }, [isLoading, user, role, allowedRoles, router]);
 
@@ -32,7 +46,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
         );
     }
 
-    if (!user || (allowedRoles && role && !allowedRoles.includes(role))) {
+    if (!user || (allowedRoles && (!role || !allowedRoles.includes(role)))) {
         return null;
     }
 
