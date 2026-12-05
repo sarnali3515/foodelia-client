@@ -20,9 +20,25 @@ export function Navbar() {
 
     const [mounted, setMounted] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [scrolled, setScrolled] = useState(false);
 
     useEffect(() => {
         setMounted(true);
+
+        const handleScroll = () => {
+            setScrolled(window.scrollY > 20);
+        };
+
+        // Initial check
+        handleScroll();
+
+        window.addEventListener("scroll", handleScroll, {
+            passive: true,
+        });
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
     }, []);
 
     const toggleTheme = () => {
@@ -55,7 +71,17 @@ export function Navbar() {
     };
 
     return (
-        <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent py-4">
+        <nav
+            className={`
+                fixed top-0 left-0 right-0 z-50
+                py-4
+                transition-all duration-300 ease-in-out
+                ${scrolled
+                    ? "bg-white/80 dark:bg-gray-950/70 backdrop-blur-xl"
+                    : "bg-transparent border-b border-transparent shadow-none"
+                }
+            `}
+        >
             <div className="container mx-auto px-4 lg:px-12 flex items-center justify-between gap-4">
 
                 {/* Logo */}
@@ -113,7 +139,6 @@ export function Navbar() {
                             aria-label="Search meals"
                             className="w-full min-w-0 bg-transparent outline-none border-none px-2 text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
                         />
-
                     </form>
 
                     {/* Theme Toggle */}

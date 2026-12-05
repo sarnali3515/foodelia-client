@@ -1,0 +1,139 @@
+
+import Link from "next/link";
+
+// Demo data
+const categories = [
+    {
+        id: 1,
+        name: "Biryani",
+        image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=400&auto=format&fit=crop",
+        count: "12 Restaurants",
+    },
+    {
+        id: 2,
+        name: "Burger",
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=400&auto=format&fit=crop",
+        count: "8 Restaurants",
+    },
+    {
+        id: 3,
+        name: "Pizza",
+        image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=400&auto=format&fit=crop",
+        count: "15 Restaurants",
+    },
+    {
+        id: 4,
+        name: "Healthy",
+        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=400&auto=format&fit=crop",
+        count: "5 Restaurants",
+    },
+    {
+        id: 5,
+        name: "Dessert",
+        image: "https://images.unsplash.com/photo-1551024506-0bccd828d307?q=80&w=400&auto=format&fit=crop",
+        count: "10 Restaurants",
+    },
+    {
+        id: 6,
+        name: "Drinks",
+        image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?q=80&w=400&auto=format&fit=crop",
+        count: "20 Restaurants",
+    },
+];
+
+export function Categories() {
+    return (
+        <section className="relative py-20 sm:py-24 bg-[#FFFCF8] dark:bg-gray-950 transition-colors duration-300 overflow-hidden">
+
+            {/* Background Decorations */}
+            <div className="absolute top-0 right-0 w-72 h-72 bg-orange-100/40 dark:bg-orange-500/5 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-72 h-72 bg-yellow-100/30 dark:bg-orange-500/5 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 relative z-10">
+
+                {/* Section Header */}
+                <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between mb-12 sm:mb-16 gap-5">
+
+                    <div className="text-center sm:text-left">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-100/70 dark:bg-orange-500/10 mb-4">
+                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-400">
+                                Explore Categories
+                            </span>
+                        </div>
+
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                            What are you{" "}
+                            <span className="text-orange-500">craving</span>
+                            <br className="hidden sm:block" /> today?
+                        </h2>
+
+                        <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-4 max-w-md leading-relaxed">
+                            From comforting classics to something new,
+                            find the flavors that make your day delicious.
+                        </p>
+                    </div>
+
+                    <Link
+                        href="/categories"
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-orange-200 dark:border-orange-500/20 text-sm font-bold text-orange-600 dark:text-orange-400 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-300 group"
+                    >
+                        Explore All
+                        <span className="text-lg leading-none group-hover:translate-x-1 transition-transform duration-300">
+                            →
+                        </span>
+                    </Link>
+                </div>
+
+                {/* Categories Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-5 gap-y-10 sm:gap-x-8 sm:gap-y-12">
+
+                    {categories.map((category, index) => (
+                        <Link
+                            key={category.id}
+                            href={`/meals?categoryId=${category.id}`}
+                            className="group flex flex-col items-center text-center"
+                        >
+                            {/* Image Wrapper */}
+                            <div className="relative mb-5 2xl:mb-7">
+
+                                {/* Decorative Ring */}
+                                <div className="absolute -inset-2 2xl:-inset-3 rounded-full border border-dashed border-orange-200 dark:border-orange-500/20 opacity-0 group-hover:opacity-100 group-hover:rotate-45 transition-all duration-700" />
+
+                                {/* Image */}
+                                <div className="relative w-28 h-28 sm:w-32 sm:h-32 md:w-36 md:h-36 2xl:w-48 2xl:h-48 rounded-full p-1.5 2xl:p-2 bg-white dark:bg-gray-900 shadow-[0_8px_30px_rgba(0,0,0,0.07)] group-hover:shadow-[0_15px_35px_rgba(249,115,22,0.18)] transition-all duration-500 group-hover:-translate-y-2">
+
+                                    <div className="w-full h-full rounded-full overflow-hidden">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={category.image}
+                                            alt={category.name}
+                                            loading="lazy"
+                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Small Accent */}
+                                <div className="absolute bottom-1 right-1 2xl:bottom-2 2xl:right-2 w-7 h-7 2xl:w-9 2xl:h-9 rounded-full bg-orange-500 border-[3px] border-[#FFFCF8] dark:border-gray-950 flex items-center justify-center text-white text-xs 2xl:text-sm opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+                                    →
+                                </div>
+                            </div>
+
+                            {/* Category Name */}
+                            <h3 className="text-base sm:text-lg 2xl:text-xl font-extrabold text-gray-900 dark:text-white group-hover:text-orange-500 transition-colors duration-300">
+                                {category.name}
+                            </h3>
+
+                            {/* Restaurant Count */}
+                            <p className="mt-1.5 text-[10px] sm:text-xs 2xl:text-sm font-medium text-gray-500 dark:text-gray-400">
+                                {category.count}
+                            </p>
+                        </Link>
+                    ))}
+
+                </div>
+            </div>
+        </section>
+    );
+}
