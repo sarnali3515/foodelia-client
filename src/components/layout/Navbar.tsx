@@ -57,8 +57,8 @@ export function Navbar() {
 
     const navLinks = [
         { name: "Home", href: "/" },
-        { name: "Restaurants", href: "/restaurants" },
         { name: "Meals", href: "/meals" },
+        { name: "Restaurants", href: "/restaurants" },
         { name: "Offers", href: "/offers" },
     ];
 

@@ -67,7 +67,7 @@ export function MealsFilter({
 
                     <Input
                         type="text"
-                        placeholder="Search for meals, restaurants..."
+                        placeholder="Search for meals..."
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         className="pl-14 h-12 rounded-full bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 focus-visible:ring-orange-500 focus-visible:border-orange-400 transition-all"
