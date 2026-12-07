@@ -5,6 +5,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useAuth } from "@/hooks/useAuth";
+import { signOut } from "@/lib/auth-client";
+import { toast } from "sonner";
 import {
     UtensilsCrossed,
     Sun,
@@ -12,11 +15,17 @@ import {
     Search,
     Menu,
     X,
+    ChevronDown,
+    LayoutDashboard,
+    LogOut,
+    ShoppingCart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Navbar() {
     const { theme, setTheme } = useTheme();
+    const { user, role, isLoading } = useAuth();
+
     const pathname = usePathname();
     const router = useRouter();
 
@@ -24,6 +33,7 @@ export function Navbar() {
     const [searchQuery, setSearchQuery] = useState("");
     const [scrolled, setScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -41,11 +51,21 @@ export function Navbar() {
 
     useEffect(() => {
         setMobileMenuOpen(false);
+        setUserMenuOpen(false);
     }, [pathname]);
 
     const toggleTheme = () => {
         setTheme(theme === "dark" ? "light" : "dark");
     };
+
+    const dashboardHref =
+        role === "ADMIN"
+            ? "/admin/dashboard"
+            : role === "PROVIDER"
+                ? "/provider/dashboard"
+                : "/customer/dashboard";
+
+    const userName = user?.name || "My Account";
 
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -58,11 +78,32 @@ export function Navbar() {
         router.push(`/meals?search=${encodeURIComponent(query)}`);
     };
 
+    const handleLogout = async () => {
+        try {
+            const { error } = await signOut();
+
+            if (error) {
+                toast.error(error.message || "Logout failed");
+                return;
+            }
+
+            setUserMenuOpen(false);
+            setMobileMenuOpen(false);
+
+            toast.success("Logged out successfully!");
+
+            router.replace("/");
+            router.refresh();
+        } catch {
+            toast.error("Something went wrong while logging out");
+        }
+    };
+
     const navLinks = [
         { name: "Home", href: "/" },
         { name: "Meals", href: "/meals" },
         { name: "Restaurants", href: "/restaurants" },
-        { name: "Offers", href: "/offers" },
+        { name: "Contact", href: "/contact" },
     ];
 
     const isActive = (href: string) => {
@@ -124,7 +165,7 @@ export function Navbar() {
                     {/* Desktop Search */}
                     <form
                         onSubmit={handleSearch}
-                        className="hidden lg:flex items-center w-48 xl:w-56 2xl:w-64 h-10 px-3 rounded-full bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-500/10 transition-all duration-200"
+                        className="hidden lg:flex items-center w-56 xl:w-64 2xl:w-72 h-10 px-3 rounded-full bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-500/10 transition-all duration-200"
                     >
                         <Search size={17} className="text-gray-400 shrink-0" />
 
@@ -155,22 +196,95 @@ export function Navbar() {
                         )}
                     </button>
 
-                    {/* Desktop Auth Buttons */}
-                    <div className="hidden md:flex items-center gap-2 sm:gap-3">
-                        <Link href="/login">
-                            <Button
-                                variant="outline"
-                                className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 border-gray-200 dark:border-white/20 bg-transparent text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-white/10 hover:text-orange-500 hover:border-orange-500 dark:hover:border-orange-400 dark:hover:text-orange-400 transition-colors cursor-pointer"
-                            >
-                                Login
-                            </Button>
-                        </Link>
+                    {/* Cart Icon */}
+                    <Link
+                        href="/cart"
+                        aria-label="Shopping cart"
+                        title="Shopping cart"
+                        className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                    >
+                        <ShoppingCart size={22} />
 
-                        <Link href="/register">
-                            <Button className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 bg-orange-500 hover:bg-orange-600 text-white font-semibold cursor-pointer">
-                                Register
-                            </Button>
-                        </Link>
+                        <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                            3
+                        </span>
+                    </Link>
+
+                    {/* Desktop Auth / User Menu */}
+                    <div className="hidden md:flex items-center gap-2 sm:gap-3">
+                        {!isLoading && (
+                            user ? (
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setUserMenuOpen(!userMenuOpen)}
+                                        aria-expanded={userMenuOpen}
+                                        className="flex items-center gap-2 rounded-full border border-gray-200 dark:border-white/15 bg-white/70 dark:bg-white/5 px-3 py-2 hover:border-orange-400 dark:hover:border-orange-400 transition-colors"
+                                    >
+                                        <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center text-orange-600 dark:text-orange-400 font-bold text-sm">
+                                            {userName.charAt(0).toUpperCase()}
+                                        </div>
+
+                                        <span className="max-w-28 truncate text-sm font-semibold text-gray-800 dark:text-gray-200">
+                                            {userName}
+                                        </span>
+
+                                        <ChevronDown
+                                            size={16}
+                                            className={`text-gray-500 dark:text-gray-400 transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
+                                        />
+                                    </button>
+
+                                    {userMenuOpen && (
+                                        <div className="absolute right-0 top-full mt-3 w-56 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl p-2">
+                                            <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 mb-1">
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                                    {userName}
+                                                </p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                    {role || "User"}
+                                                </p>
+                                            </div>
+
+                                            <Link
+                                                href={dashboardHref}
+                                                onClick={() => setUserMenuOpen(false)}
+                                                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                            >
+                                                <LayoutDashboard size={17} />
+                                                Dashboard
+                                            </Link>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleLogout}
+                                                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                            >
+                                                <LogOut size={17} />
+                                                Logout
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <>
+                                    <Link href="/login">
+                                        <Button
+                                            variant="outline"
+                                            className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 border-gray-200 dark:border-white/20 bg-transparent text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-white/10 hover:text-orange-500 hover:border-orange-500 dark:hover:border-orange-400 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                                        >
+                                            Login
+                                        </Button>
+                                    </Link>
+
+                                    <Link href="/register">
+                                        <Button className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 bg-orange-500 hover:bg-orange-600 text-white font-semibold cursor-pointer">
+                                            Register
+                                        </Button>
+                                    </Link>
+                                </>
+                            )
+                        )}
                     </div>
 
                     {/* Mobile Menu Toggle */}
@@ -188,7 +302,7 @@ export function Navbar() {
             {/* Mobile Menu */}
             <div
                 className={`md:hidden absolute top-full left-0 right-0 overflow-hidden transition-all duration-300 ${mobileMenuOpen
-                    ? "max-h-125 opacity-100 visible"
+                    ? "max-h-[600px] opacity-100 visible"
                     : "max-h-0 opacity-0 invisible"
                     }`}
             >
@@ -211,40 +325,48 @@ export function Navbar() {
                         ))}
                     </div>
 
-                    {/* Mobile Search */}
-                    <form
-                        onSubmit={handleSearch}
-                        className="flex items-center h-11 px-3 rounded-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus-within:border-orange-400 transition-all"
-                    >
-                        <Search size={17} className="text-gray-400 shrink-0" />
+                    {/* Mobile Auth / User Menu */}
+                    {!isLoading && (
+                        user ? (
+                            <div className="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-2">
 
-                        <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search meals..."
-                            aria-label="Search meals"
-                            className="w-full min-w-0 bg-transparent outline-none border-none px-2 text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
-                        />
-                    </form>
+                                <Link
+                                    href={dashboardHref}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                >
+                                    <LayoutDashboard size={18} />
+                                    Dashboard
+                                </Link>
 
-                    {/* Mobile Auth Buttons */}
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                        <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                            <Button
-                                variant="outline"
-                                className="w-full h-11 rounded-full border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold"
-                            >
-                                Login
-                            </Button>
-                        </Link>
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                >
+                                    <LogOut size={18} />
+                                    Logout
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-3 pt-1">
+                                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
+                                    <Button
+                                        variant="outline"
+                                        className="w-full h-11 rounded-full border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold"
+                                    >
+                                        Login
+                                    </Button>
+                                </Link>
 
-                        <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                            <Button className="w-full h-11 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-semibold">
-                                Register
-                            </Button>
-                        </Link>
-                    </div>
+                                <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
+                                    <Button className="w-full h-11 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-semibold">
+                                        Register
+                                    </Button>
+                                </Link>
+                            </div>
+                        )
+                    )}
                 </div>
             </div>
         </nav>
