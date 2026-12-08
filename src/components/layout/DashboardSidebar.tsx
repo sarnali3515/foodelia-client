@@ -1,8 +1,7 @@
-
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import {
@@ -12,9 +11,7 @@ import {
     Users,
     ListOrdered,
     Settings,
-    LogOut,
 } from "lucide-react";
-import { signOut } from "@/lib/auth-client";
 
 const sidebarMenus = {
     CUSTOMER: [
@@ -38,46 +35,23 @@ const sidebarMenus = {
 
 export function DashboardSidebar() {
     const pathname = usePathname();
-    const router = useRouter();
-    const { user, role, isLoading } = useAuth();
+    const { role, isLoading } = useAuth();
 
-    const handleLogout = async () => {
-        try {
-            const { error } = await signOut();
-
-            if (error) {
-                console.error("Logout failed:", error.message);
-                return;
-            }
-
-            router.replace("/login");
-            router.refresh();
-        } catch (error) {
-            console.error("Logout failed:", error);
-        }
-    };
-
-    if (isLoading || !role || !sidebarMenus[role]) {
+    if (isLoading || !role || !sidebarMenus[role as keyof typeof sidebarMenus]) {
         return null;
     }
 
-    const userRole = role;
-    const menus = sidebarMenus[userRole];
+    const menus = sidebarMenus[role as keyof typeof sidebarMenus];
 
     return (
-        <aside className="w-64 bg-white border-r flex flex-col h-full shadow-sm">
-            {/* Logo Section */}
-            <div className="h-16 flex items-center px-6 border-b">
-                <Link href="/" className="text-xl font-bold text-orange-600">
-                    FoodHub{" "}
-                    <span className="text-sm text-gray-500 font-normal">
-                        ({userRole})
-                    </span>
-                </Link>
-            </div>
+        <aside className="w-64 shrink-0 sticky top-20 h-[calc(100vh-5rem)] bg-[#FDFBF7] dark:bg-gray-950 border-r border-orange-100/80 dark:border-gray-800 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-colors duration-300 hidden lg:block">
 
-            {/* Navigation Links */}
-            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+            <nav className="h-full px-4 py-6 space-y-2 overflow-y-auto no-scrollbar">
+
+                <p className="px-3 mb-3 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
+                    Main Menu
+                </p>
+
                 {menus.map((item) => {
                     const isActive =
                         pathname === item.url ||
@@ -88,44 +62,29 @@ export function DashboardSidebar() {
                             key={item.title}
                             href={item.url}
                             className={cn(
-                                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                                "group relative flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all duration-200",
                                 isActive
-                                    ? "bg-orange-100 text-orange-700"
-                                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                                    ? "bg-orange-500 text-white shadow-md shadow-orange-500/20"
+                                    : "text-gray-600 dark:text-gray-400 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400"
                             )}
                         >
-                            <item.icon className="w-5 h-5" />
-                            {item.title}
+                            <item.icon
+                                className={cn(
+                                    "w-[19px] h-[19px] shrink-0 transition-transform duration-200",
+                                    !isActive && "group-hover:scale-110"
+                                )}
+                                strokeWidth={isActive ? 2.3 : 2}
+                            />
+
+                            <span>{item.title}</span>
+
+                            {isActive && (
+                                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/90" />
+                            )}
                         </Link>
                     );
                 })}
             </nav>
-
-            {/* User Info & Logout */}
-            <div className="p-4 border-t">
-                <div className="flex items-center gap-3 mb-4 px-2">
-                    <div className="w-10 h-10 rounded-full bg-orange-200 flex items-center justify-center text-orange-700 font-bold">
-                        {user?.name?.charAt(0).toUpperCase() || "U"}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                            {user?.name}
-                        </p>
-                        <p className="text-xs text-gray-500 truncate">
-                            {user?.email}
-                        </p>
-                    </div>
-                </div>
-
-                <button
-                    onClick={handleLogout}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-                >
-                    <LogOut className="w-5 h-5" />
-                    Logout
-                </button>
-            </div>
         </aside>
     );
 }

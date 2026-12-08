@@ -17,6 +17,7 @@ import {
     X,
     ChevronDown,
     LayoutDashboard,
+    ListOrdered,
     LogOut,
     ShoppingCart,
 } from "lucide-react";
@@ -255,6 +256,17 @@ export function Navbar() {
                                                 Dashboard
                                             </Link>
 
+                                            {role === "CUSTOMER" && (
+                                                <Link
+                                                    href="/customer/orders"
+                                                    onClick={() => setUserMenuOpen(false)}
+                                                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                                >
+                                                    <ListOrdered size={17} />
+                                                    My Orders
+                                                </Link>
+                                            )}
+
                                             <button
                                                 type="button"
                                                 onClick={handleLogout}
@@ -338,6 +350,17 @@ export function Navbar() {
                                     <LayoutDashboard size={18} />
                                     Dashboard
                                 </Link>
+
+                                {role === "CUSTOMER" && (
+                                    <Link
+                                        href="/customer/orders"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                    >
+                                        <ListOrdered size={18} />
+                                        My Orders
+                                    </Link>
+                                )}
 
                                 <button
                                     type="button"

@@ -8,7 +8,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Navbar />
             <div className="">
 
-                <main className="py-5">{children}</main>
+                <main className="">{children}</main>
             </div>
         </AuthGuard>
     );
