@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -35,6 +34,12 @@ export function Navbar() {
     const [scrolled, setScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+    // 👇 ড্যাশবোর্ড রাউট চেক করার লজিক
+    const isDashboardRoute =
+        pathname.startsWith("/customer") ||
+        pathname.startsWith("/provider") ||
+        pathname.startsWith("/admin");
 
     useEffect(() => {
         setMounted(true);
@@ -119,7 +124,7 @@ export function Navbar() {
                 py-3 sm:py-4
                 transition-all duration-300 ease-in-out
                 ${scrolled
-                    ? "bg-white/90 dark:bg-gray-950/90 backdrop-blur-xl shadow-sm"
+                    ? "bg-white/90 dark:bg-gray-950/90 backdrop-blur-sm shadow-sm"
                     : "bg-transparent border-b border-transparent shadow-none"
                 }
             `}
@@ -137,28 +142,30 @@ export function Navbar() {
                     </span>
                 </Link>
 
-                {/* Desktop Navigation */}
-                <div className="hidden md:flex items-center gap-6 lg:gap-8">
-                    {navLinks.map((link) => {
-                        const active = isActive(link.href);
+                {/*  Desktop Navigation */}
+                {!isDashboardRoute && (
+                    <div className="hidden md:flex items-center gap-6 lg:gap-8">
+                        {navLinks.map((link) => {
+                            const active = isActive(link.href);
 
-                        return (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                className={`
-                                    text-sm 2xl:text-lg font-semibold pb-1 border-b-2 transition-colors duration-200
-                                    ${active
-                                        ? "text-orange-500 border-orange-500"
-                                        : "text-gray-900 dark:text-gray-200 border-transparent hover:text-orange-500 dark:hover:text-orange-400"
-                                    }
-                                `}
-                            >
-                                {link.name}
-                            </Link>
-                        );
-                    })}
-                </div>
+                            return (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    className={`
+                                        text-sm 2xl:text-lg font-semibold pb-1 border-b-2 transition-colors duration-200
+                                        ${active
+                                            ? "text-orange-500 border-orange-500"
+                                            : "text-gray-900 dark:text-gray-200 border-transparent hover:text-orange-500 dark:hover:text-orange-400"
+                                        }
+                                    `}
+                                >
+                                    {link.name}
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {/* Right Side Actions */}
                 <div className="flex items-center gap-2 sm:gap-3">
@@ -197,19 +204,21 @@ export function Navbar() {
                         )}
                     </button>
 
-                    {/* Cart Icon */}
-                    <Link
-                        href="/cart"
-                        aria-label="Shopping cart"
-                        title="Shopping cart"
-                        className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
-                    >
-                        <ShoppingCart size={22} />
+                    {/* Cart Icon - Customer Only */}
+                    {!isLoading && role === "CUSTOMER" && (
+                        <Link
+                            href="/cart"
+                            aria-label="Shopping cart"
+                            title="Shopping cart"
+                            className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                        >
+                            <ShoppingCart size={22} />
 
-                        <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
-                            3
-                        </span>
-                    </Link>
+                            <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                3
+                            </span>
+                        </Link>
+                    )}
 
                     {/* Desktop Auth / User Menu */}
                     <div className="hidden md:flex items-center gap-2 sm:gap-3">
@@ -314,34 +323,35 @@ export function Navbar() {
             {/* Mobile Menu */}
             <div
                 className={`md:hidden absolute top-full left-0 right-0 overflow-hidden transition-all duration-300 ${mobileMenuOpen
-                    ? "max-h-[600px] opacity-100 visible"
+                    ? "max-h-150 opacity-100 visible"
                     : "max-h-0 opacity-0 invisible"
                     }`}
             >
                 <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4">
 
-                    {/* Mobile Navigation Links */}
-                    <div className="flex flex-col gap-1">
-                        {navLinks.map((link) => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                onClick={() => setMobileMenuOpen(false)}
-                                className={`px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive(link.href)
-                                    ? "bg-orange-50 dark:bg-orange-500/10 text-orange-500"
-                                    : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
-                                    }`}
-                            >
-                                {link.name}
-                            </Link>
-                        ))}
-                    </div>
+                    {/* Mobile Navigation Links  */}
+                    {!isDashboardRoute && (
+                        <div className="flex flex-col gap-1">
+                            {navLinks.map((link) => (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className={`px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive(link.href)
+                                        ? "bg-orange-50 dark:bg-orange-500/10 text-orange-500"
+                                        : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
+                                        }`}
+                                >
+                                    {link.name}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
 
                     {/* Mobile Auth / User Menu */}
                     {!isLoading && (
                         user ? (
                             <div className="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-2">
-
                                 <Link
                                     href={dashboardHref}
                                     onClick={() => setMobileMenuOpen(false)}

@@ -28,7 +28,7 @@ const sidebarMenus = {
         { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
         { title: "Users", url: "/admin/users", icon: Users },
         { title: "Categories", url: "/admin/categories", icon: Utensils },
-        { title: "All Orders", url: "/admin/orders", icon: ListOrdered },
+        { title: "All Orders", url: "/admin/all-orders", icon: ListOrdered },
         { title: "Settings", url: "/admin/settings", icon: Settings },
     ],
 };
@@ -70,7 +70,7 @@ export function DashboardSidebar() {
                         >
                             <item.icon
                                 className={cn(
-                                    "w-[19px] h-[19px] shrink-0 transition-transform duration-200",
+                                    "w-4.75 h-4.75 shrink-0 transition-transform duration-200",
                                     !isActive && "group-hover:scale-110"
                                 )}
                                 strokeWidth={isActive ? 2.3 : 2}

@@ -142,7 +142,7 @@ export default function CustomerDashboard() {
                         {recentOrders.map((order) => (
                             <div
                                 key={order.id}
-                                className="px-5 sm:px-6 py-5 hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors"
+                                className="px-5 sm:px-6 py-5 hover:bg-gray-50/70 dark:hover:bg-white/2 transition-colors"
                             >
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 
@@ -182,7 +182,7 @@ export default function CustomerDashboard() {
                                         </div>
                                     </div>
 
-                                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pl-[58px] sm:pl-0">
+                                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pl-14.5 sm:pl-0">
                                         <p className="text-base font-bold text-gray-900 dark:text-white">
                                             ৳{order.total}
                                         </p>

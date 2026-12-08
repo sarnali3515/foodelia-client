@@ -97,7 +97,7 @@ export function OrderCard({ order }: OrderCardProps) {
         <div className="group bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:shadow-gray-200/40 dark:hover:shadow-black/10 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all duration-300">
 
             {/* Top Section */}
-            <div className="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-white/[0.02]">
+            <div className="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-white/2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
 
                     <div className="flex items-center gap-3">
