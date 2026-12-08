@@ -29,7 +29,7 @@ const sidebarMenus = {
         { title: "Users", url: "/admin/users", icon: Users },
         { title: "Categories", url: "/admin/categories", icon: Utensils },
         { title: "All Orders", url: "/admin/all-orders", icon: ListOrdered },
-        { title: "Settings", url: "/admin/settings", icon: Settings },
+        // { title: "Settings", url: "/admin/settings", icon: Settings },
     ],
 };
 
