@@ -10,6 +10,7 @@ import {
     ArrowRight,
     ShoppingBag,
     Sparkles,
+    ArrowUpRight,
 } from "lucide-react";
 
 // Dummy Data
@@ -125,12 +126,13 @@ export function FeaturedMeals() {
                         </p>
                     </div>
 
+                    {/* Desktop View All Button */}
                     <Link
                         href="/meals"
-                        className="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-800 dark:text-gray-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-300 group shadow-sm"
+                        className="hidden sm:inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-800 dark:text-gray-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-300 group shadow-sm"
                     >
                         Explore All Meals
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
                     </Link>
                 </div>
             </div>
@@ -251,11 +253,23 @@ export function FeaturedMeals() {
 
                         <span className="relative z-10 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-orange-500 text-white text-sm font-bold shadow-lg shadow-orange-500/20 group-hover:bg-orange-600 transition-colors">
                             View All Meals
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                         </span>
                     </Link>
 
                 </div>
+
+                {/* Mobile View All Button */}
+                <div className="flex justify-center mt-5 sm:hidden">
+                    <Link
+                        href="/meals"
+                        className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-800 dark:text-gray-200 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all duration-300 group shadow-sm"
+                    >
+                        Explore All Meals
+                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+                    </Link>
+                </div>
+
             </div>
         </section>
     );

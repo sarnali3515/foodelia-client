@@ -49,38 +49,38 @@ export function Hero() {
                     </p>
 
                     {/* Action Buttons */}
-                    <div className="flex flex-col min-[400px]:flex-row items-center gap-4 justify-center lg:justify-start">
+                    <div className="flex flex-row items-center gap-3 sm:gap-4 justify-center lg:justify-start w-full max-w-md mx-auto lg:mx-0">
 
                         {/* Primary Button */}
-                        <Link href="/meals" className="w-full min-[400px]:w-auto">
+                        <Link href="/meals" className="flex-1 min-w-0">
                             <Button
                                 size="lg"
-                                className="bg-orange-500 hover:bg-orange-600 text-white rounded-xl px-7 sm:px-8 h-12 sm:h-13 text-sm sm:text-base font-bold shadow-lg shadow-orange-500/20 transition-all duration-300 hover:-translate-y-0.5 w-full min-[400px]:w-auto cursor-pointer"
+                                className="bg-orange-500 hover:bg-orange-600 text-white rounded-xl px-2 sm:px-8 h-12 sm:h-13 text-xs sm:text-sm md:text-base font-bold shadow-lg shadow-orange-500/20 transition-all duration-300 hover:-translate-y-0.5 w-full cursor-pointer whitespace-nowrap"
                             >
                                 Explore Meals
-                                <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
+                                <ArrowRight className="ml-1.5 sm:ml-2 h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
                             </Button>
                         </Link>
 
                         {/* Secondary Button - Explore Restaurants */}
                         <Link
                             href="/restaurants"
-                            className="flex items-center gap-3 group px-6 h-12 sm:h-13 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10 transition-all duration-300"
+                            className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-3 px-2 sm:px-6 h-12 sm:h-13 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10 transition-all duration-300"
                         >
-                            <Store className="h-4 w-4 sm:h-5 sm:w-5 text-gray-600 dark:text-gray-400 group-hover:text-orange-500 transition-colors" />
-                            <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors whitespace-nowrap">
+                            <Store className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-gray-600 dark:text-gray-400 group-hover:text-orange-500 transition-colors" />
+                            <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors whitespace-nowrap">
                                 Find Restaurants
                             </span>
                         </Link>
                     </div>
 
-                    {/* Trust Badges */}
-                    <div className="mt-10 sm:mt-12 lg:mt-12 xl:mt-14 pt-6 sm:pt-7 border-t border-gray-200/80 dark:border-white/10 grid grid-cols-1 min-[480px]:grid-cols-3 gap-5 sm:gap-3 xl:gap-5">
+                    {/* Trust Badges - Hidden on Mobile */}
+                    <div className="hidden sm:grid mt-10 sm:mt-12 lg:mt-12 xl:mt-14 pt-6 sm:pt-7 border-t border-gray-200/80 dark:border-white/10 grid-cols-3 gap-3 xl:gap-5">
 
                         {/* Wide Choice */}
                         <div className="flex items-center justify-center lg:justify-start gap-3">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-white dark:bg-white/5 shadow-sm border border-gray-100 dark:border-white/10 flex items-center justify-center">
-                                <Store className="text-orange-500 w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                                <Store className="text-orange-500 w-4.5 h-4.5 sm:w-5 sm:h-5" />
                             </div>
 
                             <div className="text-left">
@@ -96,7 +96,7 @@ export function Hero() {
                         {/* Fast Delivery */}
                         <div className="flex items-center justify-center lg:justify-start gap-3">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-white dark:bg-white/5 shadow-sm border border-gray-100 dark:border-white/10 flex items-center justify-center">
-                                <Truck className="text-orange-500 w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                                <Truck className="text-orange-500 w-4.5 h-4.5 sm:w-5 sm:h-5" />
                             </div>
 
                             <div className="text-left">
@@ -112,7 +112,7 @@ export function Hero() {
                         {/* Secure Payment */}
                         <div className="flex items-center justify-center lg:justify-start gap-3">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-white dark:bg-white/5 shadow-sm border border-gray-100 dark:border-white/10 flex items-center justify-center">
-                                <ShieldCheck className="text-orange-500 w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                                <ShieldCheck className="text-orange-500 w-4.5 h-4.5 sm:w-5 sm:h-5" />
                             </div>
 
                             <div className="text-left">
@@ -134,7 +134,7 @@ export function Hero() {
                     <div className="relative w-[min(88vw,360px)] sm:w-[min(80vw,430px)] md:w-[min(75vw,500px)] lg:w-[min(48vw,500px)] xl:w-[min(46vw,570px)] 2xl:w-[min(44vw,640px)] aspect-square flex items-center justify-center">
 
                         {/* Main Decorative Circle */}
-                        <div className="absolute inset-[5%] bg-gradient-to-tr from-orange-100 to-orange-50 dark:from-orange-500/20 dark:to-orange-400/5 rounded-full shadow-inner" />
+                        <div className="absolute inset-[5%] bg-linear-to-tr from-orange-100 to-orange-50 dark:from-orange-500/20 dark:to-orange-400/5 rounded-full shadow-inner" />
 
                         <div className="absolute inset-[11%] rounded-full border border-orange-100/70 dark:border-orange-500/20" />
 

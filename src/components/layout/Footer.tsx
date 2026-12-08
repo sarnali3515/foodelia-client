@@ -95,12 +95,12 @@ export function Footer() {
             <div className="container mx-auto px-4 lg:px-12">
 
                 {/* Main Footer */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-16 py-14 lg:py-16">
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-10 lg:gap-16 py-12 sm:py-14 lg:py-16">
 
                     {/* Brand */}
-                    <div>
+                    <div className="col-span-2 lg:col-span-1">
                         <Link href="/" className="inline-flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
+                            <div className="w-10 h-10 rounded-full bg-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
                                 <UtensilsCrossed size={20} />
                             </div>
 
@@ -156,7 +156,7 @@ export function Footer() {
                     ))}
 
                     {/* Contact Information */}
-                    <div>
+                    <div className="col-span-2 lg:col-span-1">
                         <h3 className="text-sm font-bold text-white mb-6">
                             Get in Touch
                         </h3>

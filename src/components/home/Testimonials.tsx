@@ -1,4 +1,8 @@
-import { Star, Quote } from "lucide-react";
+
+"use client";
+
+import { useRef } from "react";
+import { Star, Quote, ChevronLeft, ChevronRight } from "lucide-react";
 
 // Dummy Data for Reviews
 const reviews = [
@@ -45,56 +49,100 @@ const reviews = [
 ];
 
 export function Testimonials() {
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+    const scroll = (direction: "left" | "right") => {
+        if (!scrollContainerRef.current) return;
+
+        const container = scrollContainerRef.current;
+        const scrollAmount = container.clientWidth * 0.85;
+
+        container.scrollBy({
+            left: direction === "left" ? -scrollAmount : scrollAmount,
+            behavior: "smooth",
+        });
+    };
+
     return (
         <section className="py-20 sm:py-28 bg-white dark:bg-gray-950 overflow-hidden transition-colors duration-300">
 
             {/* Section Header */}
-            <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 text-center max-w-2xl mb-16 sm:mb-20">
+            <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 text-center max-w-2xl mb-12 sm:mb-20">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-100/70 dark:bg-orange-500/10 mb-4">
                     <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
                     <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-400">
                         What they say
                     </span>
                 </div>
+
                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-950 dark:text-white tracking-tight">
                     Loved by Thousands
                 </h2>
-                <p className="text-gray-500 dark:text-gray-400 mt-4 text-base sm:text-lg font-medium">
+
+                <p className="text-gray-500 dark:text-gray-400 mt-4 text-sm sm:text-lg font-medium">
                     Don't just take our word for it. Here's what our customers have to say about their FoodHub experience.
                 </p>
             </div>
 
-            {/* Infinite Scroll Wrapper */}
-            <div className="relative flex overflow-x-hidden group">
+            {/* Reviews Carousel */}
+            <div className="relative group">
 
-                {/* Gradient Masks (Fade effect on edges) */}
-                <div className="absolute top-0 bottom-0 left-0 w-24 sm:w-48 bg-gradient-to-r from-white dark:from-gray-950 to-transparent z-10 pointer-events-none" />
-                <div className="absolute top-0 bottom-0 right-0 w-24 sm:w-48 bg-gradient-to-l from-white dark:from-gray-950 to-transparent z-10 pointer-events-none" />
+                {/* Left Navigation */}
+                <button
+                    type="button"
+                    onClick={() => scroll("left")}
+                    aria-label="Scroll reviews left"
+                    className="sm:hidden absolute left-1 top-1/2 -translate-y-1/2 z-20 w-10 h-10 flex items-center justify-center text-orange-500 hover:text-orange-600 active:scale-90 transition-all duration-300"
+                >
+                    <ChevronLeft className="w-8 h-8" />
+                </button>
 
-                {/* Marquee Container - We duplicate the array to make it seamless */}
-                <div className="flex animate-marquee whitespace-nowrap py-4 gap-6">
+                {/* Right Navigation */}
+                <button
+                    type="button"
+                    onClick={() => scroll("right")}
+                    aria-label="Scroll reviews right"
+                    className="sm:hidden absolute right-1 top-1/2 -translate-y-1/2 z-20 w-10 h-10 flex items-center justify-center text-orange-500 hover:text-orange-600 active:scale-90 transition-all duration-300"
+                >
+                    <ChevronRight className="w-8 h-8" />
+                </button>
+
+                {/* Gradient Masks */}
+                <div className="hidden sm:block absolute top-0 bottom-0 left-0 w-24 lg:w-48 bg-linear-to-r from-white dark:from-gray-950 to-transparent z-10 pointer-events-none" />
+                <div className="hidden sm:block absolute top-0 bottom-0 right-0 w-24 lg:w-48 bg-linear-to-l from-white dark:from-gray-950 to-transparent z-10 pointer-events-none" />
+
+                {/* Reviews Track */}
+                <div
+                    ref={scrollContainerRef}
+                    className="flex overflow-x-auto sm:overflow-visible gap-5 sm:gap-6 px-12 sm:px-0 py-4 snap-x snap-mandatory scroll-smooth scrollbar-none [&::-webkit-scrollbar]:hidden sm:animate-marquee sm:whitespace-nowrap"
+                >
                     {[...reviews, ...reviews].map((review, index) => (
                         <div
                             key={`${review.id}-${index}`}
-                            className="w-[320px] sm:w-[400px] shrink-0 bg-[#FDFBF7] dark:bg-gray-900 rounded-[2rem] p-8 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 whitespace-normal"
+                            className="w-70 min-[380px]:w-75 sm:w-100 shrink-0 snap-center sm:snap-none bg-[#FDFBF7] dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 whitespace-normal"
                         >
+
                             {/* Quote Icon and Rating */}
                             <div className="flex justify-between items-start mb-6">
                                 <div className="bg-orange-100 dark:bg-orange-500/20 text-orange-500 p-3 rounded-2xl">
                                     <Quote className="w-6 h-6 fill-orange-500" />
                                 </div>
+
                                 <div className="flex gap-1">
                                     {[...Array(5)].map((_, i) => (
                                         <Star
                                             key={i}
-                                            className={`w-4 h-4 ${i < review.rating ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"}`}
+                                            className={`w-4 h-4 ${i < review.rating
+                                                ? "fill-yellow-400 text-yellow-400"
+                                                : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+                                                }`}
                                         />
                                     ))}
                                 </div>
                             </div>
 
                             {/* Review Text */}
-                            <p className="text-gray-700 dark:text-gray-300 text-base leading-relaxed mb-8 italic font-medium">
+                            <p className="text-gray-700 dark:text-gray-300 text-sm sm:text-base leading-relaxed mb-8 italic font-medium">
                                 "{review.content}"
                             </p>
 
@@ -108,15 +156,21 @@ export function Testimonials() {
                                         className="w-full h-full object-cover"
                                     />
                                 </div>
+
                                 <div>
-                                    <h4 className="font-bold text-gray-950 dark:text-white">{review.name}</h4>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{review.role}</p>
+                                    <h4 className="font-bold text-gray-950 dark:text-white">
+                                        {review.name}
+                                    </h4>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                                        {review.role}
+                                    </p>
                                 </div>
                             </div>
                         </div>
                     ))}
                 </div>
             </div>
+
         </section>
     );
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -35,7 +36,7 @@ export function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-    // 👇 ড্যাশবোর্ড রাউট চেক করার লজিক
+    // Dashboard route check
     const isDashboardRoute =
         pathname.startsWith("/customer") ||
         pathname.startsWith("/provider") ||
@@ -142,7 +143,7 @@ export function Navbar() {
                     </span>
                 </Link>
 
-                {/*  Desktop Navigation */}
+                {/* Desktop Navigation */}
                 {!isDashboardRoute && (
                     <div className="hidden md:flex items-center gap-6 lg:gap-8">
                         {navLinks.map((link) => {
@@ -204,13 +205,13 @@ export function Navbar() {
                         )}
                     </button>
 
-                    {/* Cart Icon - Customer Only */}
+                    {/* Desktop Cart Icon - Customer Only */}
                     {!isLoading && role === "CUSTOMER" && (
                         <Link
                             href="/cart"
                             aria-label="Shopping cart"
                             title="Shopping cart"
-                            className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                            className="relative hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
                         >
                             <ShoppingCart size={22} />
 
@@ -308,6 +309,24 @@ export function Navbar() {
                         )}
                     </div>
 
+                    {/* Mobile Cart - Customer Only */}
+                    <div className="md:hidden">
+                        {!isLoading && user && role === "CUSTOMER" && (
+                            <Link
+                                href="/cart"
+                                aria-label="Shopping cart"
+                                title="Shopping cart"
+                                className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                            >
+                                <ShoppingCart size={22} />
+
+                                <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                    3
+                                </span>
+                            </Link>
+                        )}
+                    </div>
+
                     {/* Mobile Menu Toggle */}
                     <button
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -329,7 +348,7 @@ export function Navbar() {
             >
                 <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4">
 
-                    {/* Mobile Navigation Links  */}
+                    {/* Mobile Navigation Links */}
                     {!isDashboardRoute && (
                         <div className="flex flex-col gap-1">
                             {navLinks.map((link) => (
@@ -382,20 +401,21 @@ export function Navbar() {
                                 </button>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 gap-3 pt-1">
-                                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                                    <Button
-                                        variant="outline"
-                                        className="w-full h-11 rounded-full border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-semibold"
-                                    >
-                                        Login
-                                    </Button>
+                            <div className="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-1">
+                                <Link
+                                    href="/login"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="flex items-center px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                >
+                                    Login
                                 </Link>
 
-                                <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                                    <Button className="w-full h-11 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-semibold">
-                                        Register
-                                    </Button>
+                                <Link
+                                    href="/register"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="flex items-center px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
+                                >
+                                    Register
                                 </Link>
                             </div>
                         )

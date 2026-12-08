@@ -293,7 +293,7 @@ export default function ContactPage() {
                             <AccordionItem
                                 key={faq.question}
                                 value={`item-${index}`}
-                                className="border border-gray-100 dark:border-gray-800 rounded-xl px-5 bg-[#FDFBF7] dark:bg-gray-950 data-[open]:border-orange-200 dark:data-[open]:border-orange-500/30"
+                                className="border border-gray-100 dark:border-gray-800 rounded-xl px-5 bg-[#FDFBF7] dark:bg-gray-950 data-open:border-orange-200 dark:data-open:border-orange-500/30"
                             >
                                 <AccordionTrigger className="text-left text-sm sm:text-base font-semibold text-gray-900 dark:text-white hover:text-orange-500 hover:no-underline py-5">
                                     {faq.question}
