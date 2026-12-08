@@ -1,16 +1,17 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { OrderCard } from "@/components/customer-orders/OrderCard";
 import {
     ShoppingBag,
     Search,
-    PackageCheck,
     Clock,
     CheckCircle2,
     XCircle,
     Utensils,
+    ChevronLeft,
+    ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,10 @@ const tabs = [
 
 export default function CustomerOrdersPage() {
     const [activeTab, setActiveTab] = useState("ALL");
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    const tabsContainerRef = useRef<HTMLDivElement>(null);
 
     const filteredOrders = dummyOrders.filter((order) => {
         if (activeTab === "ALL") return true;
@@ -109,63 +114,135 @@ export default function CustomerOrdersPage() {
         return dummyOrders.filter((order) => order.status === "CANCELLED").length;
     };
 
+    const updateScrollButtons = () => {
+        const container = tabsContainerRef.current;
+
+        if (!container) return;
+
+        setCanScrollLeft(container.scrollLeft > 5);
+        setCanScrollRight(
+            container.scrollLeft + container.clientWidth < container.scrollWidth - 5
+        );
+    };
+
+    const scrollTabs = (direction: "left" | "right") => {
+        const container = tabsContainerRef.current;
+
+        if (!container) return;
+
+        container.scrollBy({
+            left: direction === "left" ? -180 : 180,
+            behavior: "smooth",
+        });
+    };
+
+    useEffect(() => {
+        const container = tabsContainerRef.current;
+
+        if (!container) return;
+
+        updateScrollButtons();
+
+        container.addEventListener("scroll", updateScrollButtons);
+        window.addEventListener("resize", updateScrollButtons);
+
+        return () => {
+            container.removeEventListener("scroll", updateScrollButtons);
+            window.removeEventListener("resize", updateScrollButtons);
+        };
+    }, []);
+
     return (
-        <div className="max-w-7xl mx-auto space-y-7">
+        <div className="w-full min-w-0 max-w-7xl mx-auto space-y-5 sm:space-y-7">
 
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-
+                <div className="min-w-0">
                     <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
                         My Orders
                     </h1>
-
-
                 </div>
 
-                <Link href="/meals">
-                    <Button className="h-10 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5">
+                <Link href="/meals" className="w-full sm:w-auto">
+                    <Button className="w-full sm:w-auto h-10 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5">
                         <Utensils className="w-4 h-4 mr-2" />
                         Explore Meals
                     </Button>
                 </Link>
             </div>
 
-
             {/* Filter Section */}
             <div className="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-3 sm:p-4 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:gap-4">
 
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                        {tabs.map((tab) => {
-                            const Icon = tab.icon;
-                            const active = activeTab === tab.id;
+                    {/* Tabs */}
+                    <div className="relative flex items-center min-w-0">
 
-                            return (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${active
-                                        ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
-                                        : "text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-                                        }`}
-                                >
-                                    <Icon className="w-4 h-4" />
-                                    {tab.label}
-                                    <span className={`text-[10px] min-w-5 h-5 px-1 rounded-md flex items-center justify-center ${active
-                                        ? "bg-white/20 text-white"
-                                        : "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
-                                        }`}>
-                                        {getTabCount(tab.id)}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                        {/* Left Navigation */}
+                        {canScrollLeft && (
+                            <button
+                                type="button"
+                                onClick={() => scrollTabs("left")}
+                                aria-label="Scroll tabs left"
+                                className="sm:hidden shrink-0 w-7 h-9 flex items-center justify-center text-orange-500 hover:text-orange-600 transition-colors"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                        )}
+
+                        <div
+                            ref={tabsContainerRef}
+                            className="flex flex-1 min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth px-1 pb-1"
+                        >
+                            {tabs.map((tab) => {
+                                const Icon = tab.icon;
+                                const active = activeTab === tab.id;
+
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`inline-flex shrink-0 items-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${active
+                                                ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
+                                                : "text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                                            }`}
+                                    >
+                                        <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+
+                                        {tab.label}
+
+                                        <span
+                                            className={`text-[10px] min-w-5 h-5 px-1 rounded-md flex items-center justify-center ${active
+                                                    ? "bg-white/20 text-white"
+                                                    : "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
+                                                }`}
+                                        >
+                                            {getTabCount(tab.id)}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Right Navigation */}
+                        {canScrollRight && (
+                            <button
+                                type="button"
+                                onClick={() => scrollTabs("right")}
+                                aria-label="Scroll tabs right"
+                                className="sm:hidden shrink-0 w-7 h-9 flex items-center justify-center text-orange-500 hover:text-orange-600 transition-colors"
+                            >
+                                <ChevronRight className="w-5 h-5" />
+                            </button>
+                        )}
                     </div>
 
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800/70 border border-gray-100 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 shrink-0">
-                        <Search className="w-4 h-4" />
-                        <span>{filteredOrders.length} orders found</span>
+                    {/* Result Count */}
+                    <div className="flex items-center justify-between sm:justify-end">
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800/70 border border-gray-100 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+                            <Search className="w-4 h-4" />
+                            <span>{filteredOrders.length} orders found</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -173,7 +250,7 @@ export default function CustomerOrdersPage() {
             {/* Orders List */}
             <div className="space-y-4">
                 {filteredOrders.length === 0 ? (
-                    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl py-16 px-5 text-center shadow-sm">
+                    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl py-12 sm:py-16 px-5 text-center shadow-sm">
                         <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-5">
                             <ShoppingBag className="w-7 h-7 text-gray-400" />
                         </div>
@@ -182,7 +259,7 @@ export default function CustomerOrdersPage() {
                             No orders found
                         </h2>
 
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-sm mx-auto">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-sm mx-auto leading-6">
                             There are no orders in this category yet. Explore our meals and place your first order.
                         </p>
 

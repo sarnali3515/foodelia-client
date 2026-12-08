@@ -1,34 +1,90 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Eye } from "lucide-react";
 
-// Dummy Data
 const orders = [
-    { id: "ORD-101", customer: "Niha", total: 750, status: "PLACED", date: "2026-12-07" },
-    { id: "ORD-102", customer: "Rahat", total: 450, status: "PREPARING", date: "2026-12-07" },
+    {
+        id: "ORD-101",
+        customer: "Niha",
+        total: 750,
+        status: "PLACED",
+        date: "2026-12-07",
+    },
+    {
+        id: "ORD-102",
+        customer: "Rahat",
+        total: 450,
+        status: "PREPARING",
+        date: "2026-12-07",
+    },
+    {
+        id: "ORD-103",
+        customer: "Tanvir",
+        total: 1200,
+        status: "DELIVERED",
+        date: "2026-12-06",
+    },
 ];
 
 export default function ProviderOrdersPage() {
+
+    const getStatusColor = (status: string) => {
+        switch (status) {
+            case "PLACED": return "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400";
+            case "PREPARING": return "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400";
+            case "READY": return "bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400";
+            case "DELIVERED": return "bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400";
+            case "CANCELLED": return "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400";
+            default: return "bg-gray-100 text-gray-700";
+        }
+    };
+
     return (
-        <div className="space-y-6">
+        <div className="w-full min-w-0 space-y-5 sm:space-y-6">
             <div>
-                <h1 className="text-3xl font-black text-gray-950 dark:text-white">Incoming Orders</h1>
-                <p className="text-gray-500 mt-1">Manage and update your order statuses.</p>
+                <h1 className="text-2xl sm:text-3xl font-black text-gray-950 dark:text-white">
+                    Incoming Orders
+                </h1>
+                <p className="text-sm sm:text-base text-gray-500 mt-1">
+                    Manage and update your order statuses.
+                </p>
             </div>
 
-            <div className="grid gap-4">
+            <div className="grid gap-3 sm:gap-4">
                 {orders.map((order) => (
-                    <div key={order.id} className="bg-white dark:bg-gray-900 p-5 rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-                        <div>
-                            <p className="text-sm font-bold text-orange-500">{order.id}</p>
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white">Customer: {order.customer}</h3>
-                            <p className="text-gray-500 text-sm">Total: ৳{order.total} • {order.date}</p>
+                    <div
+                        key={order.id}
+                        className="min-w-0 bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs sm:text-sm font-bold text-orange-500">
+                                {order.id}
+                            </p>
+
+                            <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white mt-1">
+                                Customer: {order.customer}
+                            </h3>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-500 text-xs sm:text-sm mt-1">
+                                <span>Total: ৳{order.total}</span>
+                                <span className="text-gray-300 dark:text-gray-700">•</span>
+                                <span>{order.date}</span>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-4 w-full sm:w-auto">
-                            <span className="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-100 text-orange-700 shrink-0">
+
+                        <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                            <span className={`px-3 py-2 rounded-lg text-[10px] sm:text-xs font-bold shrink-0 ${getStatusColor(order.status)}`}>
                                 {order.status}
                             </span>
-                            <Button className="w-full sm:w-auto rounded-full font-bold">Update Status</Button>
+
+                            <Link href={`/provider/orders/${order.id}`} className="flex-1 sm:flex-none">
+                                <Button className="w-full sm:w-auto h-10 rounded-full font-bold text-xs sm:text-sm border border-orange-500 bg-transparent text-orange-500 hover:text-white hover:bg-orange-500 cursor-pointer">
+                                    <Eye />
+                                    View Order
+                                </Button>
+                            </Link>
                         </div>
                     </div>
                 ))}

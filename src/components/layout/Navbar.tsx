@@ -20,8 +20,29 @@ import {
     ListOrdered,
     LogOut,
     ShoppingCart,
+    Utensils,
+    Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const mobileSidebarMenus = {
+    CUSTOMER: [
+        { title: "Dashboard", url: "/customer/dashboard", icon: LayoutDashboard },
+        { title: "My Cart", url: "/customer/cart", icon: ShoppingCart },
+        { title: "My Orders", url: "/customer/orders", icon: ListOrdered },
+    ],
+    PROVIDER: [
+        { title: "Dashboard", url: "/provider/dashboard", icon: LayoutDashboard },
+        { title: "Manage Menu", url: "/provider/menu", icon: Utensils },
+        { title: "Incoming Orders", url: "/provider/orders", icon: ListOrdered },
+    ],
+    ADMIN: [
+        { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
+        { title: "Users", url: "/admin/users", icon: Users },
+        { title: "Categories", url: "/admin/categories", icon: Utensils },
+        { title: "All Orders", url: "/admin/all-orders", icon: ListOrdered },
+    ],
+};
 
 export function Navbar() {
     const { theme, setTheme } = useTheme();
@@ -36,7 +57,6 @@ export function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-    // Dashboard route check
     const isDashboardRoute =
         pathname.startsWith("/customer") ||
         pathname.startsWith("/provider") ||
@@ -73,6 +93,11 @@ export function Navbar() {
                 : "/customer/dashboard";
 
     const userName = user?.name || "My Account";
+
+    const roleMenus =
+        role && role in mobileSidebarMenus
+            ? mobileSidebarMenus[role as keyof typeof mobileSidebarMenus]
+            : [];
 
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -205,7 +230,7 @@ export function Navbar() {
                         )}
                     </button>
 
-                    {/* Desktop Cart Icon - Customer Only */}
+                    {/* Desktop Cart Icon */}
                     {!isLoading && role === "CUSTOMER" && (
                         <Link
                             href="/cart"
@@ -309,7 +334,7 @@ export function Navbar() {
                         )}
                     </div>
 
-                    {/* Mobile Cart - Customer Only */}
+                    {/* Mobile Cart */}
                     <div className="md:hidden">
                         {!isLoading && user && role === "CUSTOMER" && (
                             <Link
@@ -342,54 +367,77 @@ export function Navbar() {
             {/* Mobile Menu */}
             <div
                 className={`md:hidden absolute top-full left-0 right-0 overflow-hidden transition-all duration-300 ${mobileMenuOpen
-                    ? "max-h-150 opacity-100 visible"
-                    : "max-h-0 opacity-0 invisible"
+                        ? "max-h-[85vh] opacity-100 visible"
+                        : "max-h-0 opacity-0 invisible"
                     }`}
             >
-                <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4">
+                <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4 max-h-[85vh] overflow-y-auto">
 
                     {/* Mobile Navigation Links */}
-                    {!isDashboardRoute && (
-                        <div className="flex flex-col gap-1">
-                            {navLinks.map((link) => (
-                                <Link
-                                    key={link.href}
-                                    href={link.href}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className={`px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive(link.href)
+                    <div className="flex flex-col gap-1">
+                        <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
+                            Navigation
+                        </p>
+
+                        {navLinks.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className={`px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive(link.href)
                                         ? "bg-orange-50 dark:bg-orange-500/10 text-orange-500"
                                         : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
-                                        }`}
-                                >
-                                    {link.name}
-                                </Link>
-                            ))}
+                                    }`}
+                            >
+                                {link.name}
+                            </Link>
+                        ))}
+                    </div>
+
+                    {/* Role Based Dashboard Menus */}
+                    {!isLoading && user && roleMenus.length > 0 && (
+                        <div className="border-t border-gray-100 dark:border-gray-800 pt-4">
+                            <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
+                                {role} Menu
+                            </p>
+
+                            <div className="flex flex-col gap-1">
+                                {roleMenus.map((item) => {
+                                    const active =
+                                        pathname === item.url ||
+                                        pathname.startsWith(`${item.url}/`);
+
+                                    return (
+                                        <Link
+                                            key={item.title}
+                                            href={item.url}
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${active
+                                                    ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
+                                                    : "text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500"
+                                                }`}
+                                        >
+                                            <item.icon size={18} />
+                                            {item.title}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
                         </div>
                     )}
 
-                    {/* Mobile Auth / User Menu */}
+                    {/* Mobile Auth */}
                     {!isLoading && (
                         user ? (
-                            <div className="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-2">
-                                <Link
-                                    href={dashboardHref}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
-                                >
-                                    <LayoutDashboard size={18} />
-                                    Dashboard
-                                </Link>
-
-                                {role === "CUSTOMER" && (
-                                    <Link
-                                        href="/customer/orders"
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
-                                    >
-                                        <ListOrdered size={18} />
-                                        My Orders
-                                    </Link>
-                                )}
+                            <div className="border-t border-gray-100 dark:border-gray-800 pt-4">
+                                <div className="px-4 pb-3">
+                                    <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                        {userName}
+                                    </p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        {role || "User"}
+                                    </p>
+                                </div>
 
                                 <button
                                     type="button"
