@@ -1,0 +1,200 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, MapPin, Phone, Wallet, ShieldCheck, CreditCard } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+
+// Dummy cart summary data (পরে SWR: GET /api/cart থেকে আনবেন)
+const cartSummary = {
+    subtotal: 1150,
+    deliveryFee: 60,
+    total: 1210,
+    itemCount: 3,
+};
+
+export default function CheckoutPage() {
+    const router = useRouter();
+    const [isLoading, setIsLoading] = useState(false);
+
+    const [formData, setFormData] = useState({
+        deliveryAddress: "",
+        phone: "",
+        paymentMethod: "CASH_ON_DELIVERY", // ব্যাকএন্ড অনুযায়ী ফিক্সড
+    });
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const handlePlaceOrder = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!formData.deliveryAddress.trim() || !formData.phone.trim()) {
+            toast.error("Please fill in all required fields.");
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            // এখানে আপনার API কল করবেন: POST /api/orders
+            // const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders`, {
+            //     method: "POST",
+            //     headers: { "Content-Type": "application/json" },
+            //     credentials: "include",
+            //     body: JSON.stringify({
+            //         deliveryAddress: formData.deliveryAddress,
+            //         phone: formData.phone,
+            //         paymentMethod: formData.paymentMethod,
+            //     }),
+            // });
+            // if (!res.ok) throw new Error("Failed to place order");
+            // const data = await res.json();
+
+            // ডেমো সাকসেস
+            setTimeout(() => {
+                toast.success("Order placed successfully!");
+                // router.push(`/customer/orders/${data.data.id}`);
+                router.push("/customer/orders");
+            }, 1500);
+        } catch (error) {
+            toast.error("Failed to place order. Please try again.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-20 pb-16">
+            <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+
+                {/* Header */}
+                <div className="mb-8">
+                    <Link href="/customer/cart" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
+                        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Cart
+                    </Link>
+                    <h1 className="text-3xl sm:text-4xl font-black text-gray-950 dark:text-white">
+                        Checkout
+                    </h1>
+                    <p className="text-gray-500 mt-2">Provide your delivery details to place the order.</p>
+                </div>
+
+                <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                    {/* Left Side: Delivery Details */}
+                    <div className="lg:col-span-8 space-y-6">
+                        <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-sm">
+                            <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6 flex items-center gap-2">
+                                <MapPin className="w-5 h-5 text-orange-500" />
+                                Delivery Information
+                            </h2>
+
+                            <div className="space-y-5">
+                                <div className="space-y-2">
+                                    <Label htmlFor="deliveryAddress">Full Delivery Address *</Label>
+                                    <textarea
+                                        id="deliveryAddress"
+                                        name="deliveryAddress"
+                                        value={formData.deliveryAddress}
+                                        onChange={handleChange}
+                                        placeholder="House 12, Road 5, Dhanmondi, Dhaka 1205"
+                                        rows={3}
+                                        required
+                                        className="flex w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 px-4 py-3 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 resize-none"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="phone">Contact Number *</Label>
+                                    <div className="relative">
+                                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <Input
+                                            id="phone"
+                                            name="phone"
+                                            value={formData.phone}
+                                            onChange={handleChange}
+                                            placeholder="01712345678"
+                                            required
+                                            className="pl-11 h-12 rounded-xl bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800 focus-visible:ring-orange-500"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Payment Method */}
+                        <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-sm">
+                            <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6 flex items-center gap-2">
+                                <Wallet className="w-5 h-5 text-orange-500" />
+                                Payment Method
+                            </h2>
+
+                            <label className="flex items-center gap-4 p-4 rounded-xl border-2 border-orange-500 bg-orange-50 dark:bg-orange-500/10 cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="paymentMethod"
+                                    value="CASH_ON_DELIVERY"
+                                    checked={formData.paymentMethod === "CASH_ON_DELIVERY"}
+                                    onChange={handleChange}
+                                    className="w-5 h-5 accent-orange-500"
+                                />
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 flex items-center justify-center">
+                                        <CreditCard className="w-5 h-5 text-orange-500" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-gray-900 dark:text-white">Cash on Delivery</p>
+                                        <p className="text-xs text-gray-500">Pay when you receive the food.</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    {/* Right Side: Order Summary */}
+                    <div className="lg:col-span-4">
+                        <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] sticky top-24">
+                            <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6">Order Summary</h2>
+
+                            <div className="space-y-4 text-sm font-medium text-gray-600 dark:text-gray-400 mb-6 border-b border-gray-100 dark:border-gray-800 pb-6">
+                                <div className="flex justify-between">
+                                    <span>Subtotal ({cartSummary.itemCount} items)</span>
+                                    <span className="text-gray-900 dark:text-white font-bold">৳{cartSummary.subtotal}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Delivery Fee</span>
+                                    <span className="text-gray-900 dark:text-white font-bold">৳{cartSummary.deliveryFee}</span>
+                                </div>
+                            </div>
+
+                            <div className="flex justify-between items-center mb-8">
+                                <span className="text-lg font-bold text-gray-900 dark:text-white">Total</span>
+                                <span className="text-3xl font-black text-orange-500">৳{cartSummary.total}</span>
+                            </div>
+
+                            <Button
+                                type="submit"
+                                disabled={isLoading}
+                                className="w-full h-14 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {isLoading ? "Placing Order..." : "Place Order"}
+                            </Button>
+
+                            <div className="mt-6 flex items-center justify-center gap-2 text-xs font-bold text-gray-400">
+                                <ShieldCheck className="w-4 h-4" />
+                                100% Secure Checkout
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    );
+}

@@ -59,7 +59,7 @@ export function CartSummary({
             </div>
 
             {/* Checkout Button */}
-            <Link href="/customer/checkout" className="block">
+            <Link href="/checkout" className="block">
                 <Button className="w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-sm sm:text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 sm:hover:-translate-y-1">
                     Proceed to Checkout
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
