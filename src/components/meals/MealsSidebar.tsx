@@ -35,7 +35,6 @@ export function MealsSidebar({
 
             <div className="space-y-8">
 
-                {/* Rating Filter */}
                 <div>
                     <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3">Minimum Rating</h4>
                     <div className="space-y-2">
@@ -63,7 +62,6 @@ export function MealsSidebar({
                     </div>
                 </div>
 
-                {/* Price Filter */}
                 <div>
                     <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3">Max Price</h4>
                     <div className="px-2">
