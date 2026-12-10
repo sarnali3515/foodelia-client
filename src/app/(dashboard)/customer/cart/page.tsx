@@ -47,7 +47,7 @@ export default function CartPage() {
     const itemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
     return (
-        <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950">
+        <div className="min-h-screen">
             <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
 
                 {/* Header */}
