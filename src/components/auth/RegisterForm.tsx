@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +26,6 @@ import {
     Store,
 } from "lucide-react";
 
-// Zod Validation Schema
 const registerSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
@@ -36,10 +35,14 @@ const registerSchema = z.object({
     role: z.enum(["CUSTOMER", "PROVIDER"]),
 });
 
-export function RegisterForm() {
+function RegisterFormContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+
+    const callbackUrl = searchParams.get("callbackUrl");
 
     const {
         register,
@@ -61,6 +64,20 @@ export function RegisterForm() {
 
     const selectedRole = watch("role");
 
+    const getSafeCallbackUrl = () => {
+        if (
+            callbackUrl &&
+            callbackUrl.startsWith("/") &&
+            !callbackUrl.startsWith("//") &&
+            !callbackUrl.startsWith("/login") &&
+            !callbackUrl.startsWith("/register")
+        ) {
+            return callbackUrl;
+        }
+
+        return null;
+    };
+
     const onSubmit = async (values: z.infer<typeof registerSchema>) => {
         setIsLoading(true);
 
@@ -81,11 +98,15 @@ export function RegisterForm() {
 
             toast.success("Account created successfully!");
 
-            if (values.role === "PROVIDER") {
-                router.push("/provider/dashboard");
+            const safeCallbackUrl = getSafeCallbackUrl();
+
+            if (safeCallbackUrl) {
+                router.replace(safeCallbackUrl);
             } else {
-                router.push("/customer/dashboard");
+                router.replace("/");
             }
+
+            router.refresh();
         } catch {
             toast.error("Something went wrong!");
         } finally {
@@ -96,6 +117,10 @@ export function RegisterForm() {
     const inputClass = (hasError: boolean) =>
         `h-10 pl-10 rounded-lg bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-orange-500 focus-visible:border-orange-400 transition-colors ${hasError ? "border-red-500 focus-visible:ring-red-500" : ""
         }`;
+
+    const loginHref = callbackUrl
+        ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+        : "/login";
 
     return (
         <div className="w-full max-w-2xl rounded-2xl border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 sm:p-7 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
@@ -115,7 +140,6 @@ export function RegisterForm() {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-950 dark:text-white tracking-tight">
                     Create Your <span className="text-orange-500">Account.</span>
                 </h1>
-
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
@@ -271,12 +295,24 @@ export function RegisterForm() {
             <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-center text-sm text-gray-500 dark:text-gray-400">
                 Already have an account?{" "}
                 <Link
-                    href="/login"
+                    href={loginHref}
                     className="text-orange-500 font-bold hover:text-orange-600 hover:underline underline-offset-4"
                 >
                     Login here
                 </Link>
             </div>
         </div>
+    );
+}
+
+export function RegisterForm() {
+    return (
+        <Suspense
+            fallback={
+                <div className="w-full max-w-2xl h-96 rounded-2xl bg-white dark:bg-gray-900 animate-pulse" />
+            }
+        >
+            <RegisterFormContent />
+        </Suspense>
     );
 }

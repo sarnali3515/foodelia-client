@@ -315,7 +315,11 @@ export function Navbar() {
                                 </div>
                             ) : (
                                 <>
-                                    <Link href="/login">
+                                    <Link href={
+                                        pathname === "/register" || pathname === "/login"
+                                            ? "/login"
+                                            : `/login?callbackUrl=${encodeURIComponent(pathname)}`
+                                    }>
                                         <Button
                                             variant="outline"
                                             className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 border-gray-200 dark:border-white/20 bg-transparent text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-white/10 hover:text-orange-500 hover:border-orange-500 dark:hover:border-orange-400 dark:hover:text-orange-400 transition-colors cursor-pointer"
@@ -324,7 +328,11 @@ export function Navbar() {
                                         </Button>
                                     </Link>
 
-                                    <Link href="/register">
+                                    <Link href={
+                                        pathname === "/login" || pathname === "/register"
+                                            ? "/register"
+                                            : `/register?callbackUrl=${encodeURIComponent(pathname)}`
+                                    }>
                                         <Button className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 bg-orange-500 hover:bg-orange-600 text-white font-semibold cursor-pointer">
                                             Register
                                         </Button>
@@ -367,8 +375,8 @@ export function Navbar() {
             {/* Mobile Menu */}
             <div
                 className={`md:hidden absolute top-full left-0 right-0 overflow-hidden transition-all duration-300 ${mobileMenuOpen
-                        ? "max-h-[85vh] opacity-100 visible"
-                        : "max-h-0 opacity-0 invisible"
+                    ? "max-h-[85vh] opacity-100 visible"
+                    : "max-h-0 opacity-0 invisible"
                     }`}
             >
                 <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4 max-h-[85vh] overflow-y-auto">
@@ -385,8 +393,8 @@ export function Navbar() {
                                 href={link.href}
                                 onClick={() => setMobileMenuOpen(false)}
                                 className={`px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive(link.href)
-                                        ? "bg-orange-50 dark:bg-orange-500/10 text-orange-500"
-                                        : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
+                                    ? "bg-orange-50 dark:bg-orange-500/10 text-orange-500"
+                                    : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
                                     }`}
                             >
                                 {link.name}
@@ -413,8 +421,8 @@ export function Navbar() {
                                             href={item.url}
                                             onClick={() => setMobileMenuOpen(false)}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${active
-                                                    ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
-                                                    : "text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500"
+                                                ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20"
+                                                : "text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500"
                                                 }`}
                                         >
                                             <item.icon size={18} />
@@ -451,7 +459,11 @@ export function Navbar() {
                         ) : (
                             <div className="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-1">
                                 <Link
-                                    href="/login"
+                                    href={
+                                        pathname === "/register" || pathname === "/login"
+                                            ? "/login"
+                                            : `/login?callbackUrl=${encodeURIComponent(pathname)}`
+                                    }
                                     onClick={() => setMobileMenuOpen(false)}
                                     className="flex items-center px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
                                 >
@@ -459,7 +471,11 @@ export function Navbar() {
                                 </Link>
 
                                 <Link
-                                    href="/register"
+                                    href={
+                                        pathname === "/login" || pathname === "/register"
+                                            ? "/register"
+                                            : `/register?callbackUrl=${encodeURIComponent(pathname)}`
+                                    }
                                     onClick={() => setMobileMenuOpen(false)}
                                     className="flex items-center px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:text-orange-500 transition-colors"
                                 >

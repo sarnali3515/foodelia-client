@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
-// Dummy cart summary data (পরে SWR: GET /api/cart থেকে আনবেন)
+// Dummy data
 const cartSummary = {
     subtotal: 1150,
     deliveryFee: 60,
@@ -24,7 +24,7 @@ export default function CheckoutPage() {
     const [formData, setFormData] = useState({
         deliveryAddress: "",
         phone: "",
-        paymentMethod: "CASH_ON_DELIVERY", // ব্যাকএন্ড অনুযায়ী ফিক্সড
+        paymentMethod: "CASH_ON_DELIVERY",
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -43,21 +43,7 @@ export default function CheckoutPage() {
         setIsLoading(true);
 
         try {
-            // এখানে আপনার API কল করবেন: POST /api/orders
-            // const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders`, {
-            //     method: "POST",
-            //     headers: { "Content-Type": "application/json" },
-            //     credentials: "include",
-            //     body: JSON.stringify({
-            //         deliveryAddress: formData.deliveryAddress,
-            //         phone: formData.phone,
-            //         paymentMethod: formData.paymentMethod,
-            //     }),
-            // });
-            // if (!res.ok) throw new Error("Failed to place order");
-            // const data = await res.json();
 
-            // ডেমো সাকসেস
             setTimeout(() => {
                 toast.success("Order placed successfully!");
                 // router.push(`/customer/orders/${data.data.id}`);
@@ -76,7 +62,7 @@ export default function CheckoutPage() {
 
                 {/* Header */}
                 <div className="mb-8">
-                    <Link href="/customer/cart" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
+                    <Link href="/cart" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Cart
                     </Link>
                     <h1 className="text-3xl sm:text-4xl font-black text-gray-950 dark:text-white">

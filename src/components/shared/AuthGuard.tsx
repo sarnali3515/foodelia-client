@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -20,12 +19,13 @@ const dashboardRoutes = {
 export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     const { user, role, isLoading } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
 
     useEffect(() => {
         if (isLoading) return;
 
         if (!user) {
-            router.replace("/login");
+            router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
             return;
         }
 
@@ -36,7 +36,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
                 router.replace("/");
             }
         }
-    }, [isLoading, user, role, allowedRoles, router]);
+    }, [isLoading, user, role, allowedRoles, router, pathname]);
 
     if (isLoading) {
         return (
