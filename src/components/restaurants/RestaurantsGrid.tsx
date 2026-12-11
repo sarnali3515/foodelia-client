@@ -1,77 +1,80 @@
+
+"use client";
+
+import { Store, SearchX } from "lucide-react";
 import { RestaurantCard } from "./RestaurantCard";
+import { useProviders } from "@/hooks/providers";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface RestaurantsGridProps {
     searchQuery: string;
 }
 
-// Dummy Data 
-const allProviders = [
-    {
-        id: "prov_1",
-        restaurantName: "Kacchi Bhai",
-        address: "Dhanmondi, Dhaka",
-        logo: "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=150&auto=format&fit=crop",
-        coverImage: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=800&auto=format&fit=crop",
-        openingTime: "10:00 AM",
-        closingTime: "11:00 PM",
-        rating: 4.9,
-        _count: { meals: 25 },
-    },
-    {
-        id: "prov_2",
-        restaurantName: "Sultan's Dine",
-        address: "Gulshan, Dhaka",
-        logo: "https://images.unsplash.com/photo-1583394838336-acd977736f90?q=80&w=150&auto=format&fit=crop",
-        coverImage: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=800&auto=format&fit=crop",
-        openingTime: "11:00 AM",
-        closingTime: "10:00 PM",
-        rating: 4.7,
-        _count: { meals: 18 },
-    },
-    {
-        id: "prov_3",
-        restaurantName: "Pizza Hut",
-        address: "Banani, Dhaka",
-        logo: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?q=80&w=150&auto=format&fit=crop",
-        coverImage: "https://images.unsplash.com/photo-1579751626657-72bc17010498?q=80&w=800&auto=format&fit=crop",
-        openingTime: "12:00 PM",
-        closingTime: "12:00 AM",
-        rating: 4.6,
-        _count: { meals: 32 },
-    },
-    {
-        id: "prov_4",
-        restaurantName: "Burger King",
-        address: "Uttara, Dhaka",
-        logo: "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=150&auto=format&fit=crop",
-        coverImage: "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?q=80&w=800&auto=format&fit=crop",
-        openingTime: "09:00 AM",
-        closingTime: "11:30 PM",
-        rating: 4.5,
-        _count: { meals: 20 },
-    },
-];
-
 export function RestaurantsGrid({ searchQuery }: RestaurantsGridProps) {
-    // local search filter
-    const filteredProviders = allProviders.filter((provider) =>
-        provider.restaurantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        provider.address.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const { providers, isLoading } = useProviders({ search: searchQuery });
 
-    if (filteredProviders.length === 0) {
+    if (isLoading) {
         return (
-            <div className="text-center py-32 bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800">
-                <div className="text-6xl mb-4">🏪</div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">No restaurants found!</h3>
-                <p className="text-gray-500">Try searching with a different keyword.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8">
+                {Array.from({ length: 6 }).map((_, i) => (
+                    <div
+                        key={i}
+                        className="overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900"
+                    >
+                        <Skeleton className="h-52 sm:h-56 w-full rounded-none" />
+
+                        <div className="p-5 space-y-4">
+                            <div className="flex items-center gap-3">
+                                <Skeleton className="w-12 h-12 rounded-full shrink-0" />
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton className="h-4 w-2/3" />
+                                    <Skeleton className="h-3 w-1/3" />
+                                </div>
+                            </div>
+
+                            <Skeleton className="h-3 w-full" />
+                            <Skeleton className="h-3 w-4/5" />
+
+                            <div className="flex justify-between pt-2">
+                                <Skeleton className="h-8 w-20 rounded-lg" />
+                                <Skeleton className="h-8 w-24 rounded-lg" />
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    if (providers.length === 0) {
+        return (
+            <div className="flex flex-col items-center justify-center text-center py-20 sm:py-28 px-5 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
+                <div className="w-20 h-20 rounded-2xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center mb-6">
+                    {searchQuery ? (
+                        <SearchX className="w-9 h-9 text-orange-500" />
+                    ) : (
+                        <Store className="w-9 h-9 text-orange-500" />
+                    )}
+                </div>
+
+                <h3 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                    {searchQuery
+                        ? "No restaurants found!"
+                        : "No restaurants available yet"}
+                </h3>
+
+                <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 max-w-sm leading-relaxed">
+                    {searchQuery
+                        ? "We couldn't find any restaurants matching your search. Try a different keyword."
+                        : "There are no restaurants available right now. Please check back later."}
+                </p>
             </div>
         );
     }
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8">
-            {filteredProviders.map((provider) => (
+            {providers.map((provider) => (
                 <RestaurantCard key={provider.id} provider={provider} />
             ))}
         </div>

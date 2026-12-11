@@ -1,31 +1,20 @@
 import Link from "next/link";
 import { Star, Clock, Plus } from "lucide-react";
-
-interface Meal {
-    id: string;
-    name: string;
-    price: number;
-    image: string | null;
-    rating?: number;
-    time?: string;
-    category?: { name: string };
-}
+import { Meal } from "@/types/meal";
 
 interface RestaurantMealsProps {
     meals: Meal[];
     minRating: number;
     maxPrice: number;
-    selectedCategory: string;
+    selectedCategoryId: string;
     searchQuery: string;
 }
 
-export function RestaurantMeals({ meals, minRating, maxPrice, selectedCategory, searchQuery }: RestaurantMealsProps) {
-
-    // 
+export function RestaurantMeals({ meals, minRating, maxPrice, selectedCategoryId, searchQuery }: RestaurantMealsProps) {
     const filteredMeals = meals.filter((meal) => {
         const matchRating = (meal.rating || 0) >= minRating;
         const matchPrice = meal.price <= maxPrice;
-        const matchCategory = selectedCategory === "All" || meal.category?.name === selectedCategory;
+        const matchCategory = selectedCategoryId === "" || meal.category?.id === selectedCategoryId;
         const matchSearch = meal.name.toLowerCase().includes(searchQuery.toLowerCase());
 
         return matchRating && matchPrice && matchCategory && matchSearch;
@@ -50,19 +39,18 @@ export function RestaurantMeals({ meals, minRating, maxPrice, selectedCategory, 
                     className="group relative bg-white dark:bg-gray-900 rounded-[2rem] p-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_50px_-12px_rgba(249,115,22,0.2)] border border-gray-100 dark:border-gray-800 transition-all duration-500 hover:-translate-y-2 flex flex-col"
                 >
                     <div className="relative w-full h-50 rounded-[1.5rem] overflow-hidden mb-4 shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={meal.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=600&auto=format&fit=crop"}
                             alt={meal.name}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                         />
 
-                        {/* Top Right Rating */}
                         <div className="absolute top-3 right-3 bg-white/90 dark:bg-black/70 backdrop-blur-md text-gray-900 dark:text-white text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
                             <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
                             {meal.rating || "4.5"}
                         </div>
 
-                        {/* Add Button */}
                         <button className="absolute bottom-3 right-3 w-10 h-10 bg-orange-500 hover:bg-orange-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-orange-500/30 transition-all duration-300 group-hover:scale-110 active:scale-95 z-10">
                             <Plus className="w-5 h-5" />
                         </button>

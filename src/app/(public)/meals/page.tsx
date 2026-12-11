@@ -47,7 +47,7 @@ export default function MealsPage() {
                     className="absolute inset-0 bg-cover bg-center bg-no-repeat"
                     style={{ backgroundImage: "url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=1920&auto=format&fit=crop')" }}
                 ></div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/30"></div>
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-black/30"></div>
                 <div className="absolute inset-0 bg-orange-600/20 mix-blend-overlay"></div>
 
                 <div className="relative z-10 container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
