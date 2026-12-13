@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import {
     Clock,
@@ -29,7 +30,12 @@ interface OrderItem {
     id: string;
     mealName: string;
     quantity: number;
+    price?: number;
     meal?: {
+        id: string;
+        name: string;
+        price: number;
+        image?: string;
         provider?: {
             restaurantName: string;
         };
@@ -51,7 +57,6 @@ export function OrderCard({ order }: OrderCardProps) {
     const { cancelOrder, isCancelling } = useCancelOrder(order.id);
     const { mutate } = useSWRConfig();
 
-    // Extract restaurant name from orderItems
     const restaurantName = order.orderItems[0]?.meal?.provider?.restaurantName || "Restaurant";
 
     const getStatusConfig = (status: string) => {
@@ -129,7 +134,7 @@ export function OrderCard({ order }: OrderCardProps) {
     return (
         <>
             <div className="group min-w-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-orange-200 dark:hover:border-orange-500/30 transition-all duration-300">
-                <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-white/[0.02]">
+                <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-white/2">
                     <div className="flex flex-col min-[400px]:flex-row min-[400px]:items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="w-11 h-11 rounded-xl bg-orange-100 dark:bg-orange-500/10 flex items-center justify-center shrink-0">
@@ -161,7 +166,7 @@ export function OrderCard({ order }: OrderCardProps) {
                             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
                                 Restaurant
                             </p>
-                            <h3 className="text-base sm:text-lg font-extrabold text-gray-950 dark:text-white break-words">
+                            <h3 className="text-base sm:text-lg font-extrabold text-gray-950 dark:text-white wrap-break-word">
                                 {restaurantName}
                             </h3>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs font-medium text-gray-600 dark:text-gray-400">
@@ -190,16 +195,32 @@ export function OrderCard({ order }: OrderCardProps) {
                             {order.orderItems.map((item) => (
                                 <div key={item.id} className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                                        <span className="w-7 h-7 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-center justify-center text-xs font-extrabold text-gray-800 dark:text-gray-200 shrink-0">
-                                            {item.quantity}
-                                        </span>
-                                        <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 leading-5 break-words min-w-0">
-                                            {item.mealName}
-                                        </span>
+                                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shrink-0">
+                                            {item.meal?.image ? (
+                                                <Image
+                                                    src={item.meal.image}
+                                                    alt={item.mealName}
+                                                    fill
+                                                    sizes="40px"
+                                                    className="object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center">
+                                                    <Package className="w-4 h-4 text-gray-400" />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-[10px] font-extrabold text-orange-600 bg-orange-50 dark:bg-orange-500/10 dark:text-orange-400 px-1.5 py-0.5 rounded shrink-0">
+                                                    {item.quantity}x
+                                                </span>
+                                                <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 leading-5 wrap-break-word min-w-0">
+                                                    {item.mealName}
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <span className="text-xs font-bold text-gray-600 dark:text-gray-400 shrink-0">
-                                        × {item.quantity}
-                                    </span>
                                 </div>
                             ))}
                         </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/cart";
 import { signOut } from "@/lib/auth-client";
 import { toast } from "sonner";
 import {
@@ -47,6 +47,7 @@ const mobileSidebarMenus = {
 export function Navbar() {
     const { theme, setTheme } = useTheme();
     const { user, role, isLoading } = useAuth();
+    const { cartItems } = useCart();
 
     const pathname = usePathname();
     const router = useRouter();
@@ -56,6 +57,9 @@ export function Navbar() {
     const [scrolled, setScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+    // Calculate total cart item count
+    const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
     const isDashboardRoute =
         pathname.startsWith("/customer") ||
@@ -157,7 +161,6 @@ export function Navbar() {
         >
             <div className="container mx-auto px-4 lg:px-12 flex items-center justify-between gap-4">
 
-                {/* Logo */}
                 <Link href="/" className="flex items-center gap-2 shrink-0">
                     <div className="bg-orange-500 p-1.5 rounded-full text-white">
                         <UtensilsCrossed size={20} />
@@ -168,7 +171,6 @@ export function Navbar() {
                     </span>
                 </Link>
 
-                {/* Desktop Navigation */}
                 {!isDashboardRoute && (
                     <div className="hidden md:flex items-center gap-6 lg:gap-8">
                         {navLinks.map((link) => {
@@ -193,10 +195,8 @@ export function Navbar() {
                     </div>
                 )}
 
-                {/* Right Side Actions */}
                 <div className="flex items-center gap-2 sm:gap-3">
 
-                    {/* Desktop Search */}
                     <form
                         onSubmit={handleSearch}
                         className="hidden lg:flex items-center w-56 xl:w-64 2xl:w-72 h-10 px-3 rounded-full bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-500/10 transition-all duration-200"
@@ -213,7 +213,6 @@ export function Navbar() {
                         />
                     </form>
 
-                    {/* Theme Toggle */}
                     <button
                         onClick={toggleTheme}
                         disabled={!mounted}
@@ -230,7 +229,6 @@ export function Navbar() {
                         )}
                     </button>
 
-                    {/* Desktop Cart Icon */}
                     {!isLoading && role === "CUSTOMER" && (
                         <Link
                             href="/cart"
@@ -240,13 +238,14 @@ export function Navbar() {
                         >
                             <ShoppingCart size={22} />
 
-                            <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
-                                3
-                            </span>
+                            {cartItemCount > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                    {cartItemCount > 99 ? "99+" : cartItemCount}
+                                </span>
+                            )}
                         </Link>
                     )}
 
-                    {/* Desktop Auth / User Menu */}
                     <div className="hidden md:flex items-center gap-2 sm:gap-3">
                         {!isLoading && (
                             user ? (
@@ -342,7 +341,6 @@ export function Navbar() {
                         )}
                     </div>
 
-                    {/* Mobile Cart */}
                     <div className="md:hidden">
                         {!isLoading && user && role === "CUSTOMER" && (
                             <Link
@@ -353,14 +351,15 @@ export function Navbar() {
                             >
                                 <ShoppingCart size={22} />
 
-                                <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
-                                    3
-                                </span>
+                                {cartItemCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                        {cartItemCount > 99 ? "99+" : cartItemCount}
+                                    </span>
+                                )}
                             </Link>
                         )}
                     </div>
 
-                    {/* Mobile Menu Toggle */}
                     <button
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                         aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
@@ -372,7 +371,6 @@ export function Navbar() {
                 </div>
             </div>
 
-            {/* Mobile Menu */}
             <div
                 className={`md:hidden absolute top-full left-0 right-0 overflow-hidden transition-all duration-300 ${mobileMenuOpen
                     ? "max-h-[85vh] opacity-100 visible"
@@ -381,7 +379,6 @@ export function Navbar() {
             >
                 <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4 max-h-[85vh] overflow-y-auto">
 
-                    {/* Mobile Navigation Links */}
                     <div className="flex flex-col gap-1">
                         <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
                             Navigation
@@ -402,7 +399,6 @@ export function Navbar() {
                         ))}
                     </div>
 
-                    {/* Role Based Dashboard Menus */}
                     {!isLoading && user && roleMenus.length > 0 && (
                         <div className="border-t border-gray-100 dark:border-gray-800 pt-4">
                             <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
@@ -434,7 +430,6 @@ export function Navbar() {
                         </div>
                     )}
 
-                    {/* Mobile Auth */}
                     {!isLoading && (
                         user ? (
                             <div className="border-t border-gray-100 dark:border-gray-800 pt-4">

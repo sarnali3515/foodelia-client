@@ -7,7 +7,6 @@ import {
     Eye,
     ChevronLeft,
     ChevronRight,
-    X,
     MapPin,
     Phone,
     User,
@@ -24,86 +23,21 @@ import {
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
-
-interface Order {
-    id: string;
-    customer: { name: string; email: string; phone: string; address: string };
-    provider: { restaurantName: string };
-    totalAmount: number;
-    status: string;
-    paymentStatus: string;
-    paymentMethod: string;
-    createdAt: string;
-    orderItems: { id: string; mealName: string; quantity: number; price: number }[];
-}
-
-const dummyOrders: Order[] = [
-    {
-        id: "ORD-123456",
-        customer: { name: "Niha", email: "niha@gmail.com", phone: "01712345678", address: "House 12, Road 5, Dhanmondi, Dhaka" },
-        provider: { restaurantName: "Kacchi Bhai" },
-        totalAmount: 750,
-        status: "DELIVERED",
-        paymentStatus: "PAID",
-        paymentMethod: "CASH_ON_DELIVERY",
-        createdAt: "2026-12-08T10:30:00Z",
-        orderItems: [
-            { id: "1", mealName: "Special Chicken Kacchi", quantity: 2, price: 350 },
-            { id: "2", mealName: "Borhani", quantity: 1, price: 50 },
-        ],
-    },
-    {
-        id: "ORD-789012",
-        customer: { name: "Rahat", email: "rahat@gmail.com", phone: "01898765432", address: "Gulshan 2, Dhaka" },
-        provider: { restaurantName: "Burger King" },
-        totalAmount: 450,
-        status: "PREPARING",
-        paymentStatus: "PENDING",
-        paymentMethod: "CASH_ON_DELIVERY",
-        createdAt: "2026-12-08T11:15:00Z",
-        orderItems: [
-            { id: "3", mealName: "Double Beef Burger", quantity: 1, price: 450 },
-        ],
-    },
-    {
-        id: "ORD-345678",
-        customer: { name: "Nusrat", email: "nusrat@gmail.com", phone: "01611223344", address: "Banani, Dhaka" },
-        provider: { restaurantName: "Sultan's Dine" },
-        totalAmount: 1200,
-        status: "CANCELLED",
-        paymentStatus: "PENDING",
-        paymentMethod: "CASH_ON_DELIVERY",
-        createdAt: "2026-12-07T18:45:00Z",
-        orderItems: [
-            { id: "4", mealName: "Kacchi Biryani", quantity: 2, price: 500 },
-            { id: "5", mealName: "Firni", quantity: 2, price: 100 },
-        ],
-    },
-    {
-        id: "ORD-901234",
-        customer: { name: "Tanvir", email: "tanvir@gmail.com", phone: "01911223344", address: "Uttara, Dhaka" },
-        provider: { restaurantName: "Pizza Hut" },
-        totalAmount: 800,
-        status: "PLACED",
-        paymentStatus: "PENDING",
-        paymentMethod: "CASH_ON_DELIVERY",
-        createdAt: "2026-12-08T12:00:00Z",
-        orderItems: [
-            { id: "6", mealName: "Pepperoni Pizza", quantity: 1, price: 800 },
-        ],
-    },
-];
+import { useAdminOrders } from "@/hooks/orders";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Order } from "@/types/order";
 
 export default function AdminOrdersPage() {
+    const { orders, isLoading } = useAdminOrders();
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-    const filteredOrders = dummyOrders.filter(
+    const filteredOrders = orders.filter(
         (order) =>
             order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.provider.restaurantName.toLowerCase().includes(searchQuery.toLowerCase())
+            order.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            order.provider?.restaurantName?.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     const getStatusStyle = (status: string) => {
@@ -117,7 +51,7 @@ export default function AdminOrdersPage() {
         }
     };
 
-    const getPaymentStyle = (status: string) => {
+    const getPaymentStyle = (status?: string) => {
         return status === "PAID"
             ? "text-green-600 dark:text-green-400 font-bold"
             : "text-yellow-600 dark:text-yellow-400 font-bold";
@@ -127,6 +61,16 @@ export default function AdminOrdersPage() {
         setSelectedOrder(order);
         setIsSheetOpen(true);
     };
+
+    if (isLoading) {
+        return (
+            <div className="space-y-6">
+                <Skeleton className="h-12 w-64" />
+                <Skeleton className="h-16 rounded-2xl" />
+                <Skeleton className="h-96 rounded-2xl" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -187,11 +131,11 @@ export default function AdminOrdersPage() {
                                             #{order.id.slice(-6)}
                                         </td>
                                         <td className="p-4">
-                                            <p className="font-bold text-gray-900 dark:text-white text-sm">{order.customer.name}</p>
-                                            <p className="text-xs text-gray-500">{order.customer.email}</p>
+                                            <p className="font-bold text-gray-900 dark:text-white text-sm">{order.customer?.name || "Customer"}</p>
+                                            <p className="text-xs text-gray-500">{order.customer?.email}</p>
                                         </td>
                                         <td className="p-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            {order.provider.restaurantName}
+                                            {order.provider?.restaurantName || order.orderItems?.[0]?.meal?.provider?.restaurantName || "N/A"}
                                         </td>
                                         <td className="p-4 font-black text-gray-900 dark:text-white text-sm">
                                             ৳{order.totalAmount}
@@ -203,7 +147,7 @@ export default function AdminOrdersPage() {
                                         </td>
                                         <td className="p-4">
                                             <span className={`text-xs ${getPaymentStyle(order.paymentStatus)}`}>
-                                                {order.paymentStatus}
+                                                {order.paymentStatus || "PENDING"}
                                             </span>
                                         </td>
                                         <td className="p-4 text-sm text-gray-500">
@@ -245,9 +189,7 @@ export default function AdminOrdersPage() {
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetContent className="sm:max-w-md overflow-y-auto p-0 border-l border-gray-100 dark:border-gray-800">
                     <SheetHeader className="p-6 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 sticky top-0 z-10">
-                        <div className="flex items-center justify-between">
-                            <SheetTitle className="text-xl font-black">Order Details</SheetTitle>
-                        </div>
+                        <SheetTitle className="text-xl font-black">Order Details</SheetTitle>
                     </SheetHeader>
 
                     {selectedOrder && (
@@ -270,17 +212,20 @@ export default function AdminOrdersPage() {
                                     Order Items
                                 </h3>
                                 <div className="space-y-3">
-                                    {selectedOrder.orderItems.map((item) => (
-                                        <div key={item.id} className="flex items-center justify-between text-sm">
-                                            <div className="flex items-center gap-3">
-                                                <span className="w-6 h-6 rounded-md bg-white dark:bg-gray-800 flex items-center justify-center text-xs font-bold text-gray-500">
-                                                    {item.quantity}x
-                                                </span>
-                                                <span className="font-medium text-gray-900 dark:text-white">{item.mealName}</span>
+                                    {selectedOrder.orderItems.map((item) => {
+                                        const itemPrice = item.meal?.price ?? item.price ?? 0;
+                                        return (
+                                            <div key={item.id} className="flex items-center justify-between text-sm">
+                                                <div className="flex items-center gap-3">
+                                                    <span className="w-6 h-6 rounded-md bg-white dark:bg-gray-800 flex items-center justify-center text-xs font-bold text-gray-500">
+                                                        {item.quantity}x
+                                                    </span>
+                                                    <span className="font-medium text-gray-900 dark:text-white">{item.mealName}</span>
+                                                </div>
+                                                <span className="font-bold text-gray-900 dark:text-white">৳{itemPrice * item.quantity}</span>
                                             </div>
-                                            <span className="font-bold text-gray-900 dark:text-white">৳{item.price * item.quantity}</span>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                                 <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
                                     <span className="font-bold text-gray-600 dark:text-gray-300">Total</span>
@@ -294,15 +239,15 @@ export default function AdminOrdersPage() {
                                     Customer Information
                                 </h3>
                                 <div className="space-y-3 text-sm">
-                                    <p className="font-bold text-gray-900 dark:text-white">{selectedOrder.customer.name}</p>
-                                    <p className="text-gray-500">{selectedOrder.customer.email}</p>
+                                    <p className="font-bold text-gray-900 dark:text-white">{selectedOrder.customer?.name || "Customer"}</p>
+                                    <p className="text-gray-500">{selectedOrder.customer?.email}</p>
                                     <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
                                         <Phone className="w-4 h-4" />
-                                        {selectedOrder.customer.phone}
+                                        {selectedOrder.customer?.phone || selectedOrder.phone}
                                     </div>
                                     <div className="flex items-start gap-2 text-gray-600 dark:text-gray-400">
                                         <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
-                                        {selectedOrder.customer.address}
+                                        {selectedOrder.deliveryAddress}
                                     </div>
                                 </div>
                             </div>
@@ -313,7 +258,7 @@ export default function AdminOrdersPage() {
                                     Provider Details
                                 </h3>
                                 <p className="text-sm font-bold text-gray-900 dark:text-white">
-                                    {selectedOrder.provider.restaurantName}
+                                    {selectedOrder.provider?.restaurantName || selectedOrder.orderItems?.[0]?.meal?.provider?.restaurantName || "N/A"}
                                 </p>
                             </div>
 
@@ -324,11 +269,11 @@ export default function AdminOrdersPage() {
                                 </h3>
                                 <div className="flex items-center justify-between text-sm">
                                     <span className="text-gray-500">Method</span>
-                                    <span className="font-medium text-gray-900 dark:text-white">{selectedOrder.paymentMethod.replace(/_/g, " ")}</span>
+                                    <span className="font-medium text-gray-900 dark:text-white">{selectedOrder.paymentMethod?.replace(/_/g, " ")}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
                                     <span className="text-gray-500">Status</span>
-                                    <span className={getPaymentStyle(selectedOrder.paymentStatus)}>{selectedOrder.paymentStatus}</span>
+                                    <span className={getPaymentStyle(selectedOrder.paymentStatus)}>{selectedOrder.paymentStatus || "PENDING"}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
                                     <span className="text-gray-500 flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Date</span>

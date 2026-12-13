@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import {
     Star,
     Clock,
@@ -19,12 +20,17 @@ import Link from "next/link";
 import { MealReviews } from "./MealReviews";
 import { useMealById, useMealReviews } from "@/hooks/meals";
 import { useAddToCart } from "@/hooks/cart";
+import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function MealDetails({ id }: { id: string }) {
     const { meal, isLoading, isError } = useMealById(id);
     const { reviews, meta } = useMealReviews(id);
     const { addToCart, isAdding } = useAddToCart();
+    const { user, isLoading: authLoading } = useAuth();
+
+    const router = useRouter();
+    const pathname = usePathname();
 
     const [quantity, setQuantity] = useState(1);
 
@@ -38,6 +44,13 @@ export function MealDetails({ id }: { id: string }) {
 
     const handleAddToCart = async () => {
         if (!meal) return;
+
+        // Login check
+        if (!authLoading && !user) {
+            toast.error("Please login to add items to your cart");
+            router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+            return;
+        }
 
         try {
             await addToCart({ mealId: meal.id, quantity });
@@ -246,7 +259,7 @@ export function MealDetails({ id }: { id: string }) {
                             <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-t border-gray-100 dark:border-gray-800 lg:static lg:p-0 lg:bg-transparent lg:backdrop-blur-none lg:border-none z-50">
                                 <Button
                                     onClick={handleAddToCart}
-                                    disabled={isAdding}
+                                    disabled={isAdding || authLoading}
                                     className="w-full h-12 sm:h-14 2xl:h-16 rounded-xl sm:rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-base sm:text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 lg:hover:-translate-y-1"
                                 >
                                     {isAdding ? (

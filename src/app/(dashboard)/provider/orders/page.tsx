@@ -3,32 +3,11 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
-
-const orders = [
-    {
-        id: "ORD-101",
-        customer: "Niha",
-        total: 750,
-        status: "PLACED",
-        date: "2026-12-07",
-    },
-    {
-        id: "ORD-102",
-        customer: "Rahat",
-        total: 450,
-        status: "PREPARING",
-        date: "2026-12-07",
-    },
-    {
-        id: "ORD-103",
-        customer: "Tanvir",
-        total: 1200,
-        status: "DELIVERED",
-        date: "2026-12-06",
-    },
-];
+import { useProviderOrders } from "@/hooks/orders";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ProviderOrdersPage() {
+    const { orders, isLoading } = useProviderOrders();
 
     const getStatusColor = (status: string) => {
         switch (status) {
@@ -40,6 +19,16 @@ export default function ProviderOrdersPage() {
             default: return "bg-gray-100 text-gray-700";
         }
     };
+
+    if (isLoading) {
+        return (
+            <div className="w-full min-w-0 space-y-5">
+                <Skeleton className="h-12 w-48" />
+                <Skeleton className="h-32 rounded-2xl" />
+                <Skeleton className="h-32 rounded-2xl" />
+            </div>
+        );
+    }
 
     return (
         <div className="w-full min-w-0 space-y-5 sm:space-y-6">
@@ -53,41 +42,50 @@ export default function ProviderOrdersPage() {
             </div>
 
             <div className="grid gap-3 sm:gap-4">
-                {orders.map((order) => (
-                    <div
-                        key={order.id}
-                        className="min-w-0 bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
-                    >
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs sm:text-sm font-bold text-orange-500">
-                                {order.id}
-                            </p>
-
-                            <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white mt-1">
-                                Customer: {order.customer}
-                            </h3>
-
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-500 text-xs sm:text-sm mt-1">
-                                <span>Total: ৳{order.total}</span>
-                                <span className="text-gray-300 dark:text-gray-700">•</span>
-                                <span>{order.date}</span>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                            <span className={`px-3 py-2 rounded-lg text-[10px] sm:text-xs font-bold shrink-0 ${getStatusColor(order.status)}`}>
-                                {order.status}
-                            </span>
-
-                            <Link href={`/provider/orders/${order.id}`} className="flex-1 sm:flex-none">
-                                <Button className="w-full sm:w-auto h-10 rounded-full font-bold text-xs sm:text-sm border border-orange-500 bg-transparent text-orange-500 hover:text-white hover:bg-orange-500 cursor-pointer">
-                                    <Eye />
-                                    View Order
-                                </Button>
-                            </Link>
-                        </div>
+                {orders.length === 0 ? (
+                    <div className="text-center py-16 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
+                        <p className="text-gray-500">No incoming orders yet.</p>
                     </div>
-                ))}
+                ) : (
+                    orders.map((order) => {
+                        const customerName = order.customer?.name || "Customer";
+                        return (
+                            <div
+                                key={order.id}
+                                className="min-w-0 bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs sm:text-sm font-bold text-orange-500">
+                                        #{order.id.slice(-6).toUpperCase()}
+                                    </p>
+
+                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white mt-1">
+                                        Customer: {customerName}
+                                    </h3>
+
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-gray-500 text-xs sm:text-sm mt-1">
+                                        <span>Total: ৳{order.totalAmount}</span>
+                                        <span className="text-gray-300 dark:text-gray-700">•</span>
+                                        <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                                    <span className={`px-3 py-2 rounded-lg text-[10px] sm:text-xs font-bold shrink-0 ${getStatusColor(order.status)}`}>
+                                        {order.status}
+                                    </span>
+
+                                    <Link href={`/provider/orders/${order.id}`} className="flex-1 sm:flex-none">
+                                        <Button className="w-full sm:w-auto h-10 rounded-full font-bold text-xs sm:text-sm border border-orange-500 bg-transparent text-orange-500 hover:text-white hover:bg-orange-500 cursor-pointer">
+                                            <Eye className="w-4 h-4 mr-1.5" />
+                                            View Order
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
             </div>
         </div>
     );

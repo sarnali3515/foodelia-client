@@ -1,17 +1,15 @@
-export interface CreateOrderInput {
-    deliveryAddress: string;
-    phone: string;
-    paymentMethod?: string;
-}
-
 export interface OrderItem {
     id: string;
     mealName: string;
     quantity: number;
     price?: number;
     meal?: {
+        id: string;
+        name: string;
         price: number;
+        image?: string;
         provider?: {
+            id: string;
             restaurantName: string;
         };
     };
@@ -25,7 +23,16 @@ export interface Order {
     deliveryAddress?: string;
     phone?: string;
     paymentMethod?: string;
+    paymentStatus?: string;
+    customer?: {
+        id: string;
+        name: string;
+        email: string;
+        image?: string;
+        phone?: string;
+    };
     provider?: {
+        id: string;
         restaurantName: string;
     };
     orderItems: OrderItem[];
@@ -45,6 +52,12 @@ export interface OrdersResponse {
 export interface OrderResponse {
     success: boolean;
     data: Order;
+}
+
+export interface CreateOrderInput {
+    deliveryAddress: string;
+    phone: string;
+    paymentMethod?: string;
 }
 
 export interface CreateOrderResponse {

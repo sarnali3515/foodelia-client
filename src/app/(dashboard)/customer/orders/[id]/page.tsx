@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, MapPin, Phone, CreditCard, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useOrderById } from "@/hooks/orders";
@@ -36,7 +37,6 @@ export default function CustomerOrderDetailsPage({ params }: { params: Promise<{
 
     const currentStepIndex = statusSteps.indexOf(order.status);
 
-    // Extract restaurant name from order items
     const restaurantName = order.orderItems[0]?.meal?.provider?.restaurantName || "Restaurant";
 
     return (
@@ -100,14 +100,34 @@ export default function CustomerOrderDetailsPage({ params }: { params: Promise<{
                         {order.orderItems.map((item) => {
                             const itemPrice = item.meal?.price ?? item.price ?? 0;
                             return (
-                                <div key={item.id} className="flex items-center justify-between">
+                                <div key={item.id} className="flex items-center justify-between gap-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center font-bold text-orange-500 text-xs">
-                                            {item.quantity}x
+                                        <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0">
+                                            {item.meal?.image ? (
+                                                <Image
+                                                    src={item.meal.image}
+                                                    alt={item.mealName}
+                                                    fill
+                                                    sizes="48px"
+                                                    className="object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center">
+                                                    <Receipt className="w-5 h-5 text-gray-400" />
+                                                </div>
+                                            )}
                                         </div>
-                                        <p className="font-medium text-gray-900 dark:text-white text-sm">{item.mealName}</p>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0">
+                                                    {item.quantity}x
+                                                </span>
+                                                <p className="font-medium text-gray-900 dark:text-white text-sm truncate">{item.mealName}</p>
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-0.5">৳{itemPrice} each</p>
+                                        </div>
                                     </div>
-                                    <p className="font-bold text-gray-900 dark:text-white text-sm">৳{itemPrice * item.quantity}</p>
+                                    <p className="font-bold text-gray-900 dark:text-white text-sm whitespace-nowrap">৳{itemPrice * item.quantity}</p>
                                 </div>
                             );
                         })}
