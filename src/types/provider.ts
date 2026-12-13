@@ -37,3 +37,37 @@ export interface ProviderResponse {
         meals?: any[];
     };
 }
+
+export interface ProviderProfile {
+    id: string;
+    userId: string;
+    restaurantName: string;
+    description: string | null;
+    address: string;
+    logo: string | null;
+    coverImage: string | null;
+    openingTime: string | null;
+    closingTime: string | null;
+    user: {
+        id: string;
+        name: string;
+        email: string;
+        image: string | null;
+        phone: string | null;
+    };
+}
+
+export interface UpdateProviderProfileInput {
+    restaurantName?: string;
+    description?: string | null;
+    address?: string;
+    logo?: string | null;
+    coverImage?: string | null;
+    openingTime?: string | null;
+    closingTime?: string | null;
+}
+
+export interface ProviderProfileResponse {
+    success: boolean;
+    data: ProviderProfile;
+}

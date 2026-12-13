@@ -23,6 +23,7 @@ const sidebarMenus = {
         { title: "Dashboard", url: "/provider/dashboard", icon: LayoutDashboard },
         { title: "Manage Menu", url: "/provider/menu", icon: Utensils },
         { title: "Incoming Orders", url: "/provider/orders", icon: ListOrdered },
+        { title: "Profile", url: "/provider/profile", icon: Settings },
     ],
     ADMIN: [
         { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },

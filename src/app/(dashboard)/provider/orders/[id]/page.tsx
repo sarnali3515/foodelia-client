@@ -98,7 +98,7 @@ export default function ProviderOrderDetailsPage({ params }: { params: Promise<{
                                 return (
                                     <div
                                         key={item.id}
-                                        className="flex items-center justify-between gap-4 p-3 rounded-xl bg-gray-50/50 dark:bg-white/[0.02] border border-gray-100 dark:border-gray-800/50 hover:border-orange-200 dark:hover:border-orange-500/30 transition-colors"
+                                        className="flex items-center justify-between gap-4 p-3 rounded-xl bg-gray-50/50 dark:bg-white/2 border border-gray-100 dark:border-gray-800/50 hover:border-orange-200 dark:hover:border-orange-500/30 transition-colors"
                                     >
                                         {/* Left: Image & Details */}
                                         <div className="flex items-center gap-4 min-w-0 flex-1">

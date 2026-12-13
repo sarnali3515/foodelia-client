@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,38 +13,25 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
-
-interface Meal {
-    id: string;
-    name: string;
-    price: number;
-    category: string;
-    isAvailable: boolean;
-    image: string;
-}
-
-const initialMeals: Meal[] = [
-    {
-        id: "1",
-        name: "Special Chicken Biryani",
-        price: 350,
-        category: "Biryani",
-        isAvailable: true,
-        image: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=500&auto=format&fit=crop&q=80",
-    },
-    {
-        id: "2",
-        name: "Beef Tehari",
-        price: 300,
-        category: "Rice",
-        isAvailable: false,
-        image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=300&auto=format&fit=crop",
-    },
-];
+import { useProviderMeals, useCreateMeal, useUpdateMeal, useDeleteMeal } from "@/hooks/meals";
+import { useCategories } from "@/hooks/categories";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Meal } from "@/types/meal";
 
 export default function ProviderMenuPage() {
-    const [meals, setMeals] = useState<Meal[]>(initialMeals);
+    const { meals, isLoading, mutate } = useProviderMeals();
+    const { categories, isLoading: isCategoriesLoading } = useCategories();
+    const { createMeal, isCreating } = useCreateMeal();
+    const { updateMeal, isUpdating } = useUpdateMeal();
+    const { deleteMeal, isDeleting } = useDeleteMeal();
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -54,13 +42,13 @@ export default function ProviderMenuPage() {
     const [formData, setFormData] = useState({
         name: "",
         price: "",
-        category: "",
+        categoryId: "",
         image: "",
         isAvailable: true,
     });
 
     const resetForm = () => {
-        setFormData({ name: "", price: "", category: "", image: "", isAvailable: true });
+        setFormData({ name: "", price: "", categoryId: "", image: "", isAvailable: true });
         setSelectedMeal(null);
     };
 
@@ -73,10 +61,10 @@ export default function ProviderMenuPage() {
         setSelectedMeal(meal);
         setFormData({
             name: meal.name,
-            price: meal.price.toString(),
-            category: meal.category,
-            image: meal.image,
-            isAvailable: meal.isAvailable,
+            price: String(meal.price ?? ""),
+            categoryId: meal.category?.id ?? "",
+            image: meal.image ?? "",
+            isAvailable: meal.isAvailable ?? true,
         });
         setIsEditModalOpen(true);
     };
@@ -86,52 +74,74 @@ export default function ProviderMenuPage() {
         setIsDeleteModalOpen(true);
     };
 
-    const handleAddSubmit = (e: React.FormEvent) => {
+    const handleAddSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newMeal: Meal = {
-            id: Math.random().toString(36).substr(2, 9),
-            name: formData.name,
-            price: Number(formData.price),
-            category: formData.category,
-            image: formData.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop",
-            isAvailable: formData.isAvailable,
-        };
-        setMeals([newMeal, ...meals]);
-        toast.success("Meal added successfully");
-        setIsAddModalOpen(false);
-        resetForm();
+        if (!formData.categoryId) {
+            toast.error("Please select a category");
+            return;
+        }
+        try {
+            await createMeal({
+                name: formData.name,
+                price: Number(formData.price),
+                categoryId: formData.categoryId,
+                image: formData.image || undefined,
+                isAvailable: formData.isAvailable,
+            });
+            toast.success("Meal added successfully");
+            mutate();
+            setIsAddModalOpen(false);
+            resetForm();
+        } catch (error: any) {
+            toast.error(error.message || "Failed to add meal");
+        }
     };
 
-    const handleEditSubmit = (e: React.FormEvent) => {
+    const handleEditSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!selectedMeal) return;
+        if (!selectedMeal || !formData.categoryId) {
+            toast.error("Please select a category");
+            return;
+        }
+        try {
+            await updateMeal({
+                mealId: selectedMeal.id,
+                name: formData.name,
+                price: Number(formData.price),
+                categoryId: formData.categoryId,
+                image: formData.image,
+                isAvailable: formData.isAvailable,
+            });
+            toast.success("Meal updated successfully");
+            mutate();
+            setIsEditModalOpen(false);
+            resetForm();
+        } catch (error: any) {
+            toast.error(error.message || "Failed to update meal");
+        }
+    };
 
-        const updatedMeals = meals.map((m) =>
-            m.id === selectedMeal.id
-                ? {
-                    ...m,
-                    name: formData.name,
-                    price: Number(formData.price),
-                    category: formData.category,
-                    image: formData.image,
-                    isAvailable: formData.isAvailable,
-                }
-                : m
+    const handleDeleteSubmit = async () => {
+        if (!selectedMeal) return;
+        try {
+            await deleteMeal({ mealId: selectedMeal.id });
+            toast.success("Meal deleted successfully");
+            mutate();
+            setIsDeleteModalOpen(false);
+            resetForm();
+        } catch (error: any) {
+            toast.error(error.message || "Failed to delete meal");
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <div className="w-full min-w-0 space-y-5">
+                <Skeleton className="h-12 w-64" />
+                <Skeleton className="h-96 rounded-2xl" />
+            </div>
         );
-
-        setMeals(updatedMeals);
-        toast.success("Meal updated successfully");
-        setIsEditModalOpen(false);
-        resetForm();
-    };
-
-    const handleDeleteSubmit = () => {
-        if (!selectedMeal) return;
-        setMeals(meals.filter((m) => m.id !== selectedMeal.id));
-        toast.success("Meal deleted successfully");
-        setIsDeleteModalOpen(false);
-        resetForm();
-    };
+    }
 
     return (
         <div className="w-full min-w-0 space-y-5 sm:space-y-6">
@@ -161,13 +171,20 @@ export default function ProviderMenuPage() {
                         className="bg-white dark:bg-gray-900 p-3 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm"
                     >
                         <div className="flex items-center gap-3">
-                            <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-
-                                <img
-                                    src={meal.image}
-                                    alt={meal.name}
-                                    className="w-full h-full object-cover"
-                                />
+                            <div className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                {meal.image ? (
+                                    <Image
+                                        src={meal.image}
+                                        alt={meal.name}
+                                        fill
+                                        sizes="80px"
+                                        className="object-cover"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center">
+                                        <Plus className="w-6 h-6 text-gray-400" />
+                                    </div>
+                                )}
                             </div>
 
                             <div className="flex-1 min-w-0">
@@ -176,7 +193,7 @@ export default function ProviderMenuPage() {
                                 </h3>
 
                                 <p className="text-xs text-gray-500 mt-1">
-                                    {meal.category}
+                                    {meal.category?.name || "Uncategorized"}
                                 </p>
 
                                 <p className="text-base font-black text-orange-500 mt-1">
@@ -224,24 +241,13 @@ export default function ProviderMenuPage() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-gray-50 dark:bg-white/5 border-b border-gray-100 dark:border-gray-800">
-                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">
-                                    Meal
-                                </th>
-                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">
-                                    Price
-                                </th>
-                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">
-                                    Category
-                                </th>
-                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">
-                                    Status
-                                </th>
-                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300 text-right">
-                                    Actions
-                                </th>
+                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">Meal</th>
+                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">Price</th>
+                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">Category</th>
+                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300">Status</th>
+                                <th className="p-4 font-bold text-sm text-gray-600 dark:text-gray-300 text-right">Actions</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             {meals.map((meal) => (
                                 <tr
@@ -250,59 +256,41 @@ export default function ProviderMenuPage() {
                                 >
                                     <td className="p-4">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <div className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-
-                                                <img
-                                                    src={meal.image}
-                                                    alt={meal.name}
-                                                    className="w-full h-full object-cover"
-                                                />
+                                            <div className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                                {meal.image ? (
+                                                    <Image
+                                                        src={meal.image}
+                                                        alt={meal.name}
+                                                        fill
+                                                        sizes="56px"
+                                                        className="object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center">
+                                                        <Plus className="w-6 h-6 text-gray-400" />
+                                                    </div>
+                                                )}
                                             </div>
-
-                                            <span className="font-bold text-sm text-gray-900 dark:text-white min-w-0">
-                                                {meal.name}
-                                            </span>
+                                            <span className="font-bold text-sm text-gray-900 dark:text-white min-w-0">{meal.name}</span>
                                         </div>
                                     </td>
-
                                     <td className="p-4 font-bold text-gray-900 dark:text-white whitespace-nowrap">
                                         ৳{meal.price}
                                     </td>
-
                                     <td className="p-4 text-sm text-gray-500">
-                                        {meal.category}
+                                        {meal.category?.name || "Uncategorized"}
                                     </td>
-
                                     <td className="p-4">
-                                        <span
-                                            className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${meal.isAvailable
-                                                ? "bg-green-100 text-green-700"
-                                                : "bg-red-100 text-red-700"
-                                                }`}
-                                        >
+                                        <span className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${meal.isAvailable ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                                             {meal.isAvailable ? "Available" : "Unavailable"}
                                         </span>
                                     </td>
-
                                     <td className="p-4">
                                         <div className="flex items-center justify-end gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                onClick={() => handleOpenEdit(meal)}
-                                                className="h-8 w-8 rounded-full"
-                                            >
+                                            <Button type="button" variant="outline" size="icon" onClick={() => handleOpenEdit(meal)} className="h-8 w-8 rounded-full">
                                                 <Edit className="w-4 h-4" />
                                             </Button>
-
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                onClick={() => handleOpenDelete(meal)}
-                                                className="h-8 w-8 rounded-full text-red-500 hover:text-red-600"
-                                            >
+                                            <Button type="button" variant="outline" size="icon" onClick={() => handleOpenDelete(meal)} className="h-8 w-8 rounded-full text-red-500 hover:text-red-600">
                                                 <Trash2 className="w-4 h-4" />
                                             </Button>
                                         </div>
@@ -323,55 +311,45 @@ export default function ProviderMenuPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="add-name">Meal Name</Label>
-                                <Input
-                                    id="add-name"
-                                    value={formData.name}
-                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    placeholder="e.g. Chicken Biryani"
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Input id="add-name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g. Chicken Biryani" required className="h-12 text-base rounded-xl" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="add-price">Price (BDT)</Label>
-                                <Input
-                                    id="add-price"
-                                    type="number"
-                                    value={formData.price}
-                                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                                    placeholder="e.g. 350"
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Input id="add-price" type="number" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} placeholder="e.g. 350" required className="h-12 text-base rounded-xl" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="add-category">Category</Label>
-                                <Input
-                                    id="add-category"
-                                    value={formData.category}
-                                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                    placeholder="e.g. Biryani"
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Select
+                                    value={formData.categoryId}
+                                    onValueChange={(value) => setFormData({ ...formData, categoryId: value as string })}
+                                >
+                                    <SelectTrigger id="add-category" className="h-12 w-full text-base rounded-xl bg-transparent">
+                                        <SelectValue placeholder="Select a category">
+                                            {categories.find((c) => c.id === formData.categoryId)?.name}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {isCategoriesLoading ? (
+                                            <div className="p-2 text-sm text-gray-500">Loading...</div>
+                                        ) : (
+                                            categories.map((cat) => (
+                                                <SelectItem key={cat.id} value={cat.id}>
+                                                    {cat.name}
+                                                </SelectItem>
+                                            ))
+                                        )}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="add-image">Image URL (Optional)</Label>
-                                <Input
-                                    id="add-image"
-                                    value={formData.image}
-                                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                                    placeholder="https://example.com/image.jpg"
-                                    className="h-12 text-base"
-                                />
+                                <Input id="add-image" value={formData.image} onChange={(e) => setFormData({ ...formData, image: e.target.value })} placeholder="https://example.com/image.jpg" className="h-12 text-base rounded-xl" />
                             </div>
                         </div>
                         <DialogFooter className="pt-4 gap-2">
-                            <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="h-12 px-6 rounded-xl">
-                                Cancel
-                            </Button>
-                            <Button type="submit" className="h-12 px-8 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
-                                Save Meal
+                            <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="h-12 px-6 rounded-xl">Cancel</Button>
+                            <Button type="submit" disabled={isCreating} className="h-12 px-8 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                                {isCreating ? "Saving..." : "Save Meal"}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -387,51 +365,45 @@ export default function ProviderMenuPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="edit-name">Meal Name</Label>
-                                <Input
-                                    id="edit-name"
-                                    value={formData.name}
-                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Input id="edit-name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="h-12 text-base rounded-xl" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="edit-price">Price (BDT)</Label>
-                                <Input
-                                    id="edit-price"
-                                    type="number"
-                                    value={formData.price}
-                                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Input id="edit-price" type="number" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} required className="h-12 text-base rounded-xl" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="edit-category">Category</Label>
-                                <Input
-                                    id="edit-category"
-                                    value={formData.category}
-                                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                    required
-                                    className="h-12 text-base"
-                                />
+                                <Select
+                                    value={formData.categoryId}
+                                    onValueChange={(value) => setFormData({ ...formData, categoryId: value as string })}
+                                >
+                                    <SelectTrigger id="edit-category" className="h-12 w-full text-base rounded-xl bg-transparent">
+                                        <SelectValue placeholder="Select a category">
+                                            {categories.find((c) => c.id === formData.categoryId)?.name}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {isCategoriesLoading ? (
+                                            <div className="p-2 text-sm text-gray-500">Loading...</div>
+                                        ) : (
+                                            categories.map((cat) => (
+                                                <SelectItem key={cat.id} value={cat.id}>
+                                                    {cat.name}
+                                                </SelectItem>
+                                            ))
+                                        )}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="edit-image">Image URL</Label>
-                                <Input
-                                    id="edit-image"
-                                    value={formData.image}
-                                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                                    className="h-12 text-base"
-                                />
+                                <Input id="edit-image" value={formData.image} onChange={(e) => setFormData({ ...formData, image: e.target.value })} className="h-12 text-base rounded-xl" />
                             </div>
                         </div>
                         <DialogFooter className="pt-4 gap-2">
-                            <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="h-12 px-6 rounded-xl">
-                                Cancel
-                            </Button>
-                            <Button type="submit" className="h-12 px-8 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
-                                Update Meal
+                            <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="h-12 px-6 rounded-xl">Cancel</Button>
+                            <Button type="submit" disabled={isUpdating} className="h-12 px-8 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                                {isUpdating ? "Updating..." : "Update Meal"}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -449,11 +421,9 @@ export default function ProviderMenuPage() {
                         </p>
                     </div>
                     <DialogFooter className="pt-4 gap-2">
-                        <Button type="button" variant="outline" onClick={() => setIsDeleteModalOpen(false)} className="h-12 px-6 rounded-xl">
-                            Cancel
-                        </Button>
-                        <Button type="button" onClick={handleDeleteSubmit} className="h-12 px-8 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold">
-                            Delete
+                        <Button type="button" variant="outline" onClick={() => setIsDeleteModalOpen(false)} className="h-12 px-6 rounded-xl">Cancel</Button>
+                        <Button type="button" onClick={handleDeleteSubmit} disabled={isDeleting} className="h-12 px-8 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold">
+                            {isDeleting ? "Deleting..." : "Delete"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
