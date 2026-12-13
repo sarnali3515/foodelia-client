@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -19,14 +18,15 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { MealReviews } from "./MealReviews";
 import { useMealById, useMealReviews } from "@/hooks/meals";
+import { useAddToCart } from "@/hooks/cart";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function MealDetails({ id }: { id: string }) {
     const { meal, isLoading, isError } = useMealById(id);
     const { reviews, meta } = useMealReviews(id);
+    const { addToCart, isAdding } = useAddToCart();
 
     const [quantity, setQuantity] = useState(1);
-    const [isAdding, setIsAdding] = useState(false);
 
     const averageRating =
         reviews.length > 0
@@ -36,14 +36,15 @@ export function MealDetails({ id }: { id: string }) {
 
     const formattedRating = averageRating.toFixed(1);
 
-    const handleAddToCart = () => {
-        setIsAdding(true);
+    const handleAddToCart = async () => {
+        if (!meal) return;
 
-        // cart api
-        setTimeout(() => {
-            toast.success(`${quantity} x ${meal?.name} added to cart!`);
-            setIsAdding(false);
-        }, 1000);
+        try {
+            await addToCart({ mealId: meal.id, quantity });
+            toast.success(`${quantity} x ${meal.name} added to cart!`);
+        } catch (error: any) {
+            toast.error(error.message || "Failed to add to cart");
+        }
     };
 
     const increment = () => setQuantity((prev) => prev + 1);
@@ -122,7 +123,6 @@ export function MealDetails({ id }: { id: string }) {
 
                         <div className="mt-5 sm:mt-6 flex items-center justify-between bg-gray-50 dark:bg-white/5 rounded-2xl p-3 sm:p-4 border border-gray-100 dark:border-gray-800">
                             <div className="flex items-center gap-3">
-                                {/* Restaurant Logo */}
                                 <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-orange-100 dark:bg-orange-500/20 border border-gray-200 dark:border-gray-700 overflow-hidden shrink-0 flex items-center justify-center">
                                     {meal.provider?.logo && (
                                         <Image
@@ -171,9 +171,7 @@ export function MealDetails({ id }: { id: string }) {
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
                             <div className="flex items-center gap-1.5 bg-yellow-50 dark:bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-bold">
                                 <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-yellow-500 text-yellow-500" />
-
                                 {formattedRating}
-
                                 <span className="text-[10px] sm:text-xs font-medium opacity-70">
                                     ({meta?.total || 0})
                                 </span>

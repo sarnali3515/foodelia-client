@@ -8,18 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-// Dummy data
-const cartSummary = {
-    subtotal: 1150,
-    deliveryFee: 60,
-    total: 1210,
-    itemCount: 3,
-};
+import { useCart } from "@/hooks/cart";
+import { useCreateOrder } from "@/hooks/orders";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CheckoutPage() {
     const router = useRouter();
-    const [isLoading, setIsLoading] = useState(false);
+    const { cartItems, isLoading: isCartLoading, mutate: mutateCart } = useCart();
+    const { createOrder, isCreating } = useCreateOrder();
 
     const [formData, setFormData] = useState({
         deliveryAddress: "",
@@ -32,6 +28,11 @@ export default function CheckoutPage() {
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
+    const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = cartItems.reduce((sum, item) => sum + item.meal.price * item.quantity, 0);
+    const deliveryFee = cartItems.length > 0 ? 0 : 0;
+    const total = subtotal + deliveryFee;
+
     const handlePlaceOrder = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -40,29 +41,62 @@ export default function CheckoutPage() {
             return;
         }
 
-        setIsLoading(true);
-
         try {
+            const response = await createOrder({
+                deliveryAddress: formData.deliveryAddress,
+                phone: formData.phone,
+                paymentMethod: formData.paymentMethod,
+            });
 
-            setTimeout(() => {
+            if (response?.success) {
                 toast.success("Order placed successfully!");
-                // router.push(`/customer/orders/${data.data.id}`);
-                router.push("/customer/orders");
-            }, 1500);
-        } catch (error) {
-            toast.error("Failed to place order. Please try again.");
-        } finally {
-            setIsLoading(false);
+                mutateCart();
+                router.push(`/customer/orders/${response.data.id}`);
+            }
+        } catch (error: any) {
+            toast.error(error.message || "Failed to place order. Please try again.");
         }
     };
+
+    if (isCartLoading) {
+        return (
+            <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-20 pb-16">
+                <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+                    <Skeleton className="h-10 w-32 mb-8" />
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <div className="lg:col-span-8 space-y-6">
+                            <Skeleton className="h-60 rounded-[2rem]" />
+                            <Skeleton className="h-40 rounded-[2rem]" />
+                        </div>
+                        <div className="lg:col-span-4">
+                            <Skeleton className="h-80 rounded-[2rem]" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (cartItems.length === 0) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-[#FDFBF7] dark:bg-gray-950">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Your cart is empty</h2>
+                    <p className="text-gray-500 mb-6">Add some items to proceed with checkout.</p>
+                    <Link href="/meals">
+                        <Button className="rounded-full">Browse Meals</Button>
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-20 pb-16">
             <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
 
-                {/* Header */}
                 <div className="mb-8">
-                    <Link href="/cart" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
+                    <Link href="/customer/cart" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Cart
                     </Link>
                     <h1 className="text-3xl sm:text-4xl font-black text-gray-950 dark:text-white">
@@ -73,7 +107,6 @@ export default function CheckoutPage() {
 
                 <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-                    {/* Left Side: Delivery Details */}
                     <div className="lg:col-span-8 space-y-6">
                         <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-sm">
                             <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6 flex items-center gap-2">
@@ -114,7 +147,6 @@ export default function CheckoutPage() {
                             </div>
                         </div>
 
-                        {/* Payment Method */}
                         <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-sm">
                             <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6 flex items-center gap-2">
                                 <Wallet className="w-5 h-5 text-orange-500" />
@@ -143,33 +175,32 @@ export default function CheckoutPage() {
                         </div>
                     </div>
 
-                    {/* Right Side: Order Summary */}
                     <div className="lg:col-span-4">
                         <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] sticky top-24">
                             <h2 className="text-xl font-black text-gray-950 dark:text-white mb-6">Order Summary</h2>
 
                             <div className="space-y-4 text-sm font-medium text-gray-600 dark:text-gray-400 mb-6 border-b border-gray-100 dark:border-gray-800 pb-6">
                                 <div className="flex justify-between">
-                                    <span>Subtotal ({cartSummary.itemCount} items)</span>
-                                    <span className="text-gray-900 dark:text-white font-bold">৳{cartSummary.subtotal}</span>
+                                    <span>Subtotal ({itemCount} items)</span>
+                                    <span className="text-gray-900 dark:text-white font-bold">৳{subtotal}</span>
                                 </div>
                                 <div className="flex justify-between">
                                     <span>Delivery Fee</span>
-                                    <span className="text-gray-900 dark:text-white font-bold">৳{cartSummary.deliveryFee}</span>
+                                    <span className="text-gray-900 dark:text-white font-bold">৳{deliveryFee}</span>
                                 </div>
                             </div>
 
                             <div className="flex justify-between items-center mb-8">
                                 <span className="text-lg font-bold text-gray-900 dark:text-white">Total</span>
-                                <span className="text-3xl font-black text-orange-500">৳{cartSummary.total}</span>
+                                <span className="text-3xl font-black text-orange-500">৳{total}</span>
                             </div>
 
                             <Button
                                 type="submit"
-                                disabled={isLoading}
+                                disabled={isCreating}
                                 className="w-full h-14 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {isLoading ? "Placing Order..." : "Place Order"}
+                                {isCreating ? "Placing Order..." : "Place Order"}
                             </Button>
 
                             <div className="mt-6 flex items-center justify-center gap-2 text-xs font-bold text-gray-400">

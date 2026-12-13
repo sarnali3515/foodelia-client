@@ -1,56 +1,66 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { CartItem } from "@/components/cart/CartItem";
 import { CartSummary } from "@/components/cart/CartSummary";
-
-const initialCart = [
-    {
-        id: "1",
-        name: "Special Chicken Kacchi Biryani",
-        restaurant: "Kacchi Bhai",
-        price: 350,
-        quantity: 2,
-        image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=300&auto=format&fit=crop",
-    },
-    {
-        id: "2",
-        name: "Double Beef Burger",
-        restaurant: "Burger King",
-        price: 450,
-        quantity: 1,
-        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=300&auto=format&fit=crop",
-    },
-];
+import { useCart, useUpdateCartQuantity, useRemoveCartItem } from "@/hooks/cart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 export default function CartPage() {
-    const [cartItems, setCartItems] = useState(initialCart);
+    const { cartItems, isLoading, mutate } = useCart();
+    const { updateQuantity } = useUpdateCartQuantity();
+    const { removeItem } = useRemoveCartItem();
 
-    // update quantity
-    const handleUpdateQuantity = (id: string, newQty: number) => {
-        setCartItems((prev) =>
-            prev.map((item) => (item.id === id ? { ...item, quantity: newQty } : item))
+    const handleUpdateQuantity = async (id: string, newQty: number) => {
+        try {
+            await updateQuantity({ cartItemId: id, quantity: newQty });
+            mutate();
+        } catch {
+            toast.error("Failed to update quantity");
+        }
+    };
+
+    const handleRemove = async (id: string) => {
+        try {
+            await removeItem({ cartItemId: id });
+            toast.success("Item removed from cart");
+            mutate();
+        } catch {
+            toast.error("Failed to remove item");
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-24 pb-16">
+                <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+                    <Skeleton className="h-12 w-48 mb-8" />
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <div className="lg:col-span-8 space-y-4">
+                            <Skeleton className="h-32 rounded-2xl" />
+                            <Skeleton className="h-32 rounded-2xl" />
+                        </div>
+                        <div className="lg:col-span-4">
+                            <Skeleton className="h-80 rounded-2xl" />
+                        </div>
+                    </div>
+                </div>
+            </div>
         );
-    };
+    }
 
-    // remove item
-    const handleRemove = (id: string) => {
-        setCartItems((prev) => prev.filter((item) => item.id !== id));
-    };
-
-    // Total calculation
-    const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const deliveryFee = cartItems.length > 0 ? 60 : 0;
+    // Calculate item count and total manually from cartItems
+    const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = cartItems.reduce((sum, item) => sum + item.meal.price * item.quantity, 0);
+    const deliveryFee = cartItems.length > 0 ? 0 : 0;
     const total = subtotal + deliveryFee;
-    const itemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
     return (
         <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-24 pb-16">
             <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
 
-                {/* Header */}
                 <div className="mb-8">
                     <Link href="/meals" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" /> Continue Shopping
@@ -61,7 +71,6 @@ export default function CartPage() {
                 </div>
 
                 {cartItems.length === 0 ? (
-                    /* Empty State */
                     <div className="text-center py-32 bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800">
                         <div className="w-24 h-24 bg-gray-50 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
                             <ShoppingBag className="w-10 h-10 text-gray-400" />
@@ -75,22 +84,25 @@ export default function CartPage() {
                         </Link>
                     </div>
                 ) : (
-                    /* Cart Layout */
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-                        {/* Left Side: Items */}
                         <div className="lg:col-span-8 flex flex-col gap-4">
                             {cartItems.map((item) => (
                                 <CartItem
                                     key={item.id}
-                                    item={item}
+                                    item={{
+                                        id: item.id,
+                                        name: item.meal.name,
+                                        price: item.meal.price,
+                                        image: item.meal.image,
+                                        restaurant: item.meal.provider.restaurantName,
+                                        quantity: item.quantity,
+                                    }}
                                     onUpdateQuantity={handleUpdateQuantity}
                                     onRemove={handleRemove}
                                 />
                             ))}
                         </div>
 
-                        {/* Right Side: Summary */}
                         <div className="lg:col-span-4">
                             <CartSummary
                                 subtotal={subtotal}
@@ -99,7 +111,6 @@ export default function CartPage() {
                                 itemCount={itemCount}
                             />
                         </div>
-
                     </div>
                 )}
 
