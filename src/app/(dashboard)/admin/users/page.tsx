@@ -11,49 +11,51 @@ import {
     DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-
-interface User {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    status: string;
-}
-
-const initialUsers: User[] = [
-    { id: "1", name: "Niha", email: "niha@gmail.com", role: "CUSTOMER", status: "ACTIVE" },
-    { id: "2", name: "Kacchi Bhai", email: "kacchi@gmail.com", role: "PROVIDER", status: "ACTIVE" },
-    { id: "3", name: "Bad Guy", email: "bad@gmail.com", role: "CUSTOMER", status: "SUSPENDED" },
-];
+import { useAdminUsers, useUpdateUserStatus } from "@/hooks/admin";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AdminUser } from "@/types/user";
 
 export default function AdminUsersPage() {
-    const [users, setUsers] = useState<User[]>(initialUsers);
-    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const { users, isLoading, mutate } = useAdminUsers();
+    const { updateUserStatus, isUpdating } = useUpdateUserStatus();
+
+    const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const openConfirmationModal = (user: User) => {
+    const openConfirmationModal = (user: AdminUser) => {
         setSelectedUser(user);
         setIsModalOpen(true);
     };
 
-    const handleStatusChange = () => {
+    const handleStatusChange = async () => {
         if (!selectedUser) return;
 
         const newStatus = selectedUser.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
 
-        setUsers((prev) =>
-            prev.map((u) =>
-                u.id === selectedUser.id ? { ...u, status: newStatus } : u
-            )
-        );
-
-        toast.success(
-            `${selectedUser.name} has been ${newStatus === "ACTIVE" ? "activated" : "suspended"}.`
-        );
-
-        setIsModalOpen(false);
-        setSelectedUser(null);
+        try {
+            await updateUserStatus({
+                userId: selectedUser.id,
+                status: newStatus,
+            });
+            toast.success(
+                `${selectedUser.name} has been ${newStatus === "ACTIVE" ? "activated" : "suspended"}.`
+            );
+            mutate();
+            setIsModalOpen(false);
+            setSelectedUser(null);
+        } catch (error: any) {
+            toast.error(error.message || "Failed to update user status");
+        }
     };
+
+    if (isLoading) {
+        return (
+            <div className="space-y-6">
+                <Skeleton className="h-12 w-64" />
+                <Skeleton className="h-96 rounded-2xl" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -74,34 +76,41 @@ export default function AdminUsersPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        {users.map((user) => (
-                            <tr key={user.id} className="border-b border-gray-50 dark:border-gray-800/50 hover:bg-gray-50 dark:hover:bg-white/5">
-                                <td className="p-4 font-bold text-gray-900 dark:text-white">{user.name}</td>
-                                <td className="p-4 text-sm text-gray-500">{user.email}</td>
-                                <td className="p-4">
-                                    <span className="text-xs font-bold px-2 py-1 rounded bg-gray-100 dark:bg-white/10">{user.role}</span>
-                                </td>
-                                <td className="p-4">
-                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${user.status === "ACTIVE" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                                        {user.status}
-                                    </span>
-                                </td>
-                                <td className="p-4 text-right">
-                                    <Button
-                                        onClick={() => openConfirmationModal(user)}
-                                        variant={user.status === "ACTIVE" ? "outline" : "default"}
-                                        className={`rounded-full text-xs font-bold ${user.status === "ACTIVE" ? "text-red-500 border-red-200" : "bg-green-500 hover:bg-green-600"}`}
-                                    >
-                                        {user.status === "ACTIVE" ? "Suspend" : "Activate"}
-                                    </Button>
+                        {users.length === 0 ? (
+                            <tr>
+                                <td colSpan={5} className="p-8 text-center text-gray-500 font-medium">
+                                    No users found.
                                 </td>
                             </tr>
-                        ))}
+                        ) : (
+                            users.map((user) => (
+                                <tr key={user.id} className="border-b border-gray-50 dark:border-gray-800/50 hover:bg-gray-50 dark:hover:bg-white/5">
+                                    <td className="p-4 font-bold text-gray-900 dark:text-white">{user.name}</td>
+                                    <td className="p-4 text-sm text-gray-500">{user.email}</td>
+                                    <td className="p-4">
+                                        <span className="text-xs font-bold px-2 py-1 rounded bg-gray-100 dark:bg-white/10">{user.role}</span>
+                                    </td>
+                                    <td className="p-4">
+                                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${user.status === "ACTIVE" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                                            {user.status || "ACTIVE"}
+                                        </span>
+                                    </td>
+                                    <td className="p-4 text-right">
+                                        <Button
+                                            onClick={() => openConfirmationModal(user)}
+                                            variant={user.status === "ACTIVE" ? "outline" : "default"}
+                                            className={`rounded-full text-xs font-bold ${user.status === "ACTIVE" ? "text-red-500 border-red-200" : "bg-green-500 hover:bg-green-600"}`}
+                                        >
+                                            {user.status === "ACTIVE" ? "Suspend" : "Activate"}
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>
 
-            {/* Confirmation Modal */}
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="sm:max-w-112.5 p-6 rounded-2xl">
                     <DialogHeader>
@@ -145,12 +154,17 @@ export default function AdminUsersPage() {
                         <Button
                             type="button"
                             onClick={handleStatusChange}
+                            disabled={isUpdating}
                             className={`flex-1 h-11 rounded-xl font-bold text-white ${selectedUser?.status === "ACTIVE"
                                 ? "bg-red-500 hover:bg-red-600"
                                 : "bg-green-500 hover:bg-green-600"
-                                }`}
+                                } disabled:opacity-50`}
                         >
-                            {selectedUser?.status === "ACTIVE" ? "Yes, Suspend" : "Yes, Activate"}
+                            {isUpdating
+                                ? "Updating..."
+                                : selectedUser?.status === "ACTIVE"
+                                    ? "Yes, Suspend"
+                                    : "Yes, Activate"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
