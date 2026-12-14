@@ -193,10 +193,10 @@ export function Hero() {
 
                             <div>
                                 <p className="text-[11px] sm:text-sm font-black text-gray-900 dark:text-white whitespace-nowrap">
-                                    10k+ Orders
+                                    Happy Customers
                                 </p>
                                 <p className="text-[9px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium whitespace-nowrap">
-                                    Delivered today
+                                    Loved by Food Lovers
                                 </p>
                             </div>
                         </div>

@@ -1,4 +1,5 @@
 import { Search, ShoppingBag, Truck } from "lucide-react";
+import Link from "next/link";
 
 // Dummy Data for Steps
 const steps = [
@@ -93,9 +94,11 @@ export function HowItWorks() {
 
                 {/* Call to Action Button */}
                 <div className="mt-16 text-center">
-                    <button className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold px-8 py-4 rounded-full hover:bg-orange-500 dark:hover:bg-orange-500 hover:text-white transition-all duration-300 shadow-lg hover:shadow-orange-500/30 hover:-translate-y-1">
+                    <Link
+                        href="/meals"
+                        className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold px-8 py-4 rounded-full hover:bg-orange-500 dark:hover:bg-orange-500 hover:text-white transition-all duration-300 shadow-lg hover:shadow-orange-500/30 hover:-translate-y-1">
                         Start Ordering Now
-                    </button>
+                    </Link>
                 </div>
 
             </div>

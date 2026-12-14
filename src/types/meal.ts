@@ -5,6 +5,7 @@ export interface Meal {
     price: number;
     rating?: number;
     time?: string;
+    createdAt?: string;
     category?: {
         id: string;
         name: string;
