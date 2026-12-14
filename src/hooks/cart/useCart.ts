@@ -2,9 +2,9 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { CartResponse } from "@/types/cart";
 
-export const useCart = () => {
+export const useCart = (enabled: boolean = true) => {
     const { data, error, isLoading, mutate } = useSWR<CartResponse>(
-        "/cart",
+        enabled ? "/cart" : null,
         fetcher,
         { revalidateOnFocus: false }
     );

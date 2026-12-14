@@ -37,7 +37,7 @@ export function HowItWorks() {
         <section className="py-20 sm:py-28 bg-[#FDFBF7] dark:bg-gray-950 transition-colors duration-300 relative overflow-hidden">
 
             {/* Background Decorative Blur */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-orange-100/50 dark:bg-orange-500/5 rounded-full blur-3xl pointer-events-none -z-10" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-150 h-150 bg-orange-100/50 dark:bg-orange-500/5 rounded-full blur-3xl pointer-events-none -z-10" />
 
             <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 relative z-10">
 
@@ -62,7 +62,7 @@ export function HowItWorks() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 lg:gap-12 relative">
 
                     {/* Connector Line (Desktop Only) */}
-                    <div className="hidden md:block absolute top-12 left-[15%] right-[15%] h-[2px] bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-800 to-transparent -z-10" />
+                    <div className="hidden md:block absolute top-12 left-[15%] right-[15%] h-0.5 bg-linear-to-r from-transparent via-gray-200 dark:via-gray-800 to-transparent -z-10" />
 
                     {steps.map((step, index) => (
                         <div

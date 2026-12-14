@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/cart";
+import { useMeals } from "@/hooks/meals";
 import { signOut } from "@/lib/auth-client";
 import { toast } from "sonner";
 import {
@@ -47,7 +49,7 @@ const mobileSidebarMenus = {
 export function Navbar() {
     const { theme, setTheme } = useTheme();
     const { user, role, isLoading } = useAuth();
-    const { cartItems } = useCart();
+    const { cartItems } = useCart(!isLoading && role === "CUSTOMER");
 
     const pathname = usePathname();
     const router = useRouter();
@@ -57,8 +59,16 @@ export function Navbar() {
     const [scrolled, setScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
 
-    // Calculate total cart item count
+    const searchRef = useRef<HTMLDivElement>(null);
+
+    const { meals } = useMeals({
+        search: searchQuery.trim(),
+    });
+
+    const searchResults = searchQuery.trim().length > 0 ? meals.slice(0, 5) : [];
+
     const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
     const isDashboardRoute =
@@ -83,7 +93,18 @@ export function Navbar() {
     useEffect(() => {
         setMobileMenuOpen(false);
         setUserMenuOpen(false);
+        setSearchOpen(false);
     }, [pathname]);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+                setSearchOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const toggleTheme = () => {
         setTheme(theme === "dark" ? "light" : "dark");
@@ -103,6 +124,11 @@ export function Navbar() {
             ? mobileSidebarMenus[role as keyof typeof mobileSidebarMenus]
             : [];
 
+    const handleSearchChange = (value: string) => {
+        setSearchQuery(value);
+        setSearchOpen(value.trim().length > 0);
+    };
+
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
@@ -111,7 +137,14 @@ export function Navbar() {
         if (!query) return;
 
         setMobileMenuOpen(false);
+        setSearchOpen(false);
         router.push(`/meals?search=${encodeURIComponent(query)}`);
+    };
+
+    const handleSelectMeal = (mealId: string) => {
+        setSearchOpen(false);
+        setSearchQuery("");
+        router.push(`/meals/${mealId}`);
     };
 
     const handleLogout = async () => {
@@ -160,12 +193,10 @@ export function Navbar() {
             `}
         >
             <div className="container mx-auto px-4 lg:px-12 flex items-center justify-between gap-4">
-
                 <Link href="/" className="flex items-center gap-2 shrink-0">
                     <div className="bg-orange-500 p-1.5 rounded-full text-white">
                         <UtensilsCrossed size={20} />
                     </div>
-
                     <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
                         <span className="text-orange-500">Food</span>elia
                     </span>
@@ -175,7 +206,6 @@ export function Navbar() {
                     <div className="hidden md:flex items-center gap-6 lg:gap-8">
                         {navLinks.map((link) => {
                             const active = isActive(link.href);
-
                             return (
                                 <Link
                                     key={link.href}
@@ -196,22 +226,80 @@ export function Navbar() {
                 )}
 
                 <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="relative hidden lg:block" ref={searchRef}>
+                        <form
+                            onSubmit={handleSearch}
+                            className="flex items-center w-56 xl:w-64 2xl:w-72 h-10 px-3 rounded-full bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-500/10 transition-all duration-200"
+                        >
+                            <Search size={17} className="text-gray-400 shrink-0" />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(e) => handleSearchChange(e.target.value)}
+                                onFocus={() => searchQuery.trim().length > 0 && setSearchOpen(true)}
+                                placeholder="Search meals..."
+                                aria-label="Search meals"
+                                className="w-full min-w-0 bg-transparent outline-none border-none px-2 text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchQuery("");
+                                        setSearchOpen(false);
+                                    }}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </form>
 
-                    <form
-                        onSubmit={handleSearch}
-                        className="hidden lg:flex items-center w-56 xl:w-64 2xl:w-72 h-10 px-3 rounded-full bg-white/70 dark:bg-white/5 border border-gray-200 dark:border-white/10 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-500/10 transition-all duration-200"
-                    >
-                        <Search size={17} className="text-gray-400 shrink-0" />
-
-                        <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search meals..."
-                            aria-label="Search meals"
-                            className="w-full min-w-0 bg-transparent outline-none border-none px-2 text-sm text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
-                        />
-                    </form>
+                        {searchOpen && (
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 shadow-xl overflow-hidden z-50">
+                                {searchResults.length === 0 ? (
+                                    <div className="p-4 text-sm text-gray-500 text-center">
+                                        No meals found
+                                    </div>
+                                ) : (
+                                    <div className="max-h-96 overflow-y-auto">
+                                        {searchResults.map((meal) => (
+                                            <button
+                                                key={meal.id}
+                                                type="button"
+                                                onClick={() => handleSelectMeal(meal.id)}
+                                                className="w-full flex items-center gap-3 p-3 hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors text-left"
+                                            >
+                                                <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0">
+                                                    {meal.image ? (
+                                                        <Image
+                                                            src={meal.image}
+                                                            alt={meal.name}
+                                                            fill
+                                                            sizes="48px"
+                                                            className="object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center">
+                                                            <UtensilsCrossed className="w-5 h-5 text-gray-400" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                                        {meal.name}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500 truncate">
+                                                        {meal.provider?.restaurantName || "Foodelia"} • ৳{meal.price}
+                                                    </p>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
                     <button
                         onClick={toggleTheme}
@@ -237,7 +325,6 @@ export function Navbar() {
                             className="relative hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
                         >
                             <ShoppingCart size={22} />
-
                             {cartItemCount > 0 && (
                                 <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
                                     {cartItemCount > 99 ? "99+" : cartItemCount}
@@ -259,11 +346,9 @@ export function Navbar() {
                                         <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center text-orange-600 dark:text-orange-400 font-bold text-sm">
                                             {userName.charAt(0).toUpperCase()}
                                         </div>
-
                                         <span className="max-w-28 truncate text-sm font-semibold text-gray-800 dark:text-gray-200">
                                             {userName}
                                         </span>
-
                                         <ChevronDown
                                             size={16}
                                             className={`text-gray-500 dark:text-gray-400 transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
@@ -314,11 +399,13 @@ export function Navbar() {
                                 </div>
                             ) : (
                                 <>
-                                    <Link href={
-                                        pathname === "/register" || pathname === "/login"
-                                            ? "/login"
-                                            : `/login?callbackUrl=${encodeURIComponent(pathname)}`
-                                    }>
+                                    <Link
+                                        href={
+                                            pathname === "/register" || pathname === "/login"
+                                                ? "/login"
+                                                : `/login?callbackUrl=${encodeURIComponent(pathname)}`
+                                        }
+                                    >
                                         <Button
                                             variant="outline"
                                             className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 border-gray-200 dark:border-white/20 bg-transparent text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-white/10 hover:text-orange-500 hover:border-orange-500 dark:hover:border-orange-400 dark:hover:text-orange-400 transition-colors cursor-pointer"
@@ -327,11 +414,13 @@ export function Navbar() {
                                         </Button>
                                     </Link>
 
-                                    <Link href={
-                                        pathname === "/login" || pathname === "/register"
-                                            ? "/register"
-                                            : `/register?callbackUrl=${encodeURIComponent(pathname)}`
-                                    }>
+                                    <Link
+                                        href={
+                                            pathname === "/login" || pathname === "/register"
+                                                ? "/register"
+                                                : `/register?callbackUrl=${encodeURIComponent(pathname)}`
+                                        }
+                                    >
                                         <Button className="text-sm 2xl:text-[16px] rounded-full px-4 sm:px-6 bg-orange-500 hover:bg-orange-600 text-white font-semibold cursor-pointer">
                                             Register
                                         </Button>
@@ -350,7 +439,6 @@ export function Navbar() {
                                 className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
                             >
                                 <ShoppingCart size={22} />
-
                                 {cartItemCount > 0 && (
                                     <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
                                         {cartItemCount > 99 ? "99+" : cartItemCount}
@@ -378,12 +466,10 @@ export function Navbar() {
                     }`}
             >
                 <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 shadow-xl px-5 py-5 space-y-4 max-h-[85vh] overflow-y-auto">
-
                     <div className="flex flex-col gap-1">
                         <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
                             Navigation
                         </p>
-
                         {navLinks.map((link) => (
                             <Link
                                 key={link.href}
@@ -404,7 +490,6 @@ export function Navbar() {
                             <p className="px-4 pb-2 text-[10px] font-bold tracking-[0.16em] uppercase text-gray-400 dark:text-gray-500">
                                 {role} Menu
                             </p>
-
                             <div className="flex flex-col gap-1">
                                 {roleMenus.map((item) => {
                                     const active =
@@ -441,7 +526,6 @@ export function Navbar() {
                                         {role || "User"}
                                     </p>
                                 </div>
-
                                 <button
                                     type="button"
                                     onClick={handleLogout}
@@ -464,7 +548,6 @@ export function Navbar() {
                                 >
                                     Login
                                 </Link>
-
                                 <Link
                                     href={
                                         pathname === "/login" || pathname === "/register"

@@ -27,6 +27,9 @@ export function MealsFilter({
     onSearchChange,
 }: MealsFilterProps) {
     const categoriesRef = useRef<HTMLDivElement>(null);
+    const sortedCategories = [...categories].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
 
     const scrollCategories = (direction: "left" | "right") => {
         if (!categoriesRef.current) return;
@@ -83,7 +86,7 @@ export function MealsFilter({
                                 All
                             </button>
 
-                            {categories.map((cat) => (
+                            {sortedCategories.map((cat) => (
                                 <button
                                     key={cat.id}
                                     onClick={() => onSelectCategory(cat.id)}
@@ -95,15 +98,6 @@ export function MealsFilter({
                                     {cat.name}
                                 </button>
                             ))}
-
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                className="rounded-full shrink-0 h-9 w-9 sm:h-10 sm:w-10 border-gray-200 dark:border-gray-800"
-                            >
-                                <SlidersHorizontal className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-                            </Button>
                         </div>
                     </div>
 
