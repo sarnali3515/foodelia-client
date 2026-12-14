@@ -14,19 +14,72 @@ export default function CartPage() {
     const { removeItem } = useRemoveCartItem();
 
     const handleUpdateQuantity = async (id: string, newQty: number) => {
+        // Optimistic update
+        const optimisticData = {
+            success: true,
+            data: cartItems.map((item) =>
+                item.id === id ? { ...item, quantity: newQty } : item
+            ),
+            summary: {
+                cartTotal: cartItems.reduce(
+                    (sum, item) =>
+                        sum +
+                        item.meal.price * (item.id === id ? newQty : item.quantity),
+                    0
+                ),
+                itemCount: cartItems.reduce(
+                    (sum, item) =>
+                        sum + (item.id === id ? newQty : item.quantity),
+                    0
+                ),
+            },
+        };
+
         try {
-            await updateQuantity({ cartItemId: id, quantity: newQty });
-            mutate();
+            await mutate(
+                async () => {
+                    await updateQuantity({ cartItemId: id, quantity: newQty });
+                    return optimisticData;
+                },
+                {
+                    optimisticData,
+                    rollbackOnError: true,
+                    revalidate: false,
+                }
+            );
         } catch {
             toast.error("Failed to update quantity");
         }
     };
 
     const handleRemove = async (id: string) => {
+        // Optimistic update
+        const optimisticData = {
+            success: true,
+            data: cartItems.filter((item) => item.id !== id),
+            summary: {
+                cartTotal: cartItems
+                    .filter((item) => item.id !== id)
+                    .reduce((sum, item) => sum + item.meal.price * item.quantity, 0),
+                itemCount: cartItems
+                    .filter((item) => item.id !== id)
+                    .reduce((sum, item) => sum + item.quantity, 0),
+            },
+        };
+
         try {
-            await removeItem({ cartItemId: id });
+            await mutate(
+                async () => {
+                    await removeItem({ cartItemId: id });
+                    return optimisticData;
+                },
+                {
+                    optimisticData,
+                    rollbackOnError: true,
+                    revalidate: false,
+                }
+            );
             toast.success("Item removed from cart");
-            mutate();
         } catch {
             toast.error("Failed to remove item");
         }
@@ -51,16 +104,14 @@ export default function CartPage() {
         );
     }
 
-    // Calculate item count and total manually from cartItems
     const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = cartItems.reduce((sum, item) => sum + item.meal.price * item.quantity, 0);
-    const deliveryFee = cartItems.length > 0 ? 0 : 0;
+    const deliveryFee = 0;
     const total = subtotal + deliveryFee;
 
     return (
         <div className="min-h-screen bg-[#FDFBF7] dark:bg-gray-950 pt-24 pb-16">
             <div className="container mx-auto px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
-
                 <div className="mb-8">
                     <Link href="/meals" className="inline-flex items-center text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" /> Continue Shopping
@@ -113,7 +164,6 @@ export default function CartPage() {
                         </div>
                     </div>
                 )}
-
             </div>
         </div>
     );

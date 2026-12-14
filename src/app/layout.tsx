@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Poppins } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
+import { ToastClickHandler } from "@/components/providers/ToastClickHandler";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <Navbar />
           {children}
+          <ToastClickHandler />
           <Toaster position="top-right" richColors />
         </ThemeProvider>
       </body>

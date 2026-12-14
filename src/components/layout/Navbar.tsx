@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/cart";
 import { useMeals } from "@/hooks/meals";
+import { useProviderOrders, useOrders } from "@/hooks/orders";
 import { signOut } from "@/lib/auth-client";
 import { toast } from "sonner";
 import {
@@ -24,6 +25,7 @@ import {
     ShoppingCart,
     Utensils,
     Users,
+    Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -46,6 +48,88 @@ const mobileSidebarMenus = {
     ],
 };
 
+interface NotificationItem {
+    id: string;
+    title: string;
+    description: string;
+    href: string;
+    type: "new-order" | "order-status";
+    createdAt?: string;
+}
+
+const NOTIFICATION_STORAGE_KEY = "foodelia_notifications";
+
+function loadNotifications(): NotificationItem[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const raw = localStorage.getItem(NOTIFICATION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveNotifications(notifications: NotificationItem[]) {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(notifications));
+    } catch {
+        // ignore
+    }
+}
+
+function NotificationList({
+    notifications,
+    onNotificationClick,
+    onClearAll,
+}: {
+    notifications: NotificationItem[];
+    onNotificationClick: (notification: NotificationItem) => void;
+    onClearAll: () => void;
+}) {
+    if (notifications.length === 0) {
+        return (
+            <div className="p-4 text-sm text-gray-500 text-center">
+                No notifications
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div className="px-4 py-2 border-b border-gray-100 dark:border-gray-800 flex justify-end">
+                <button
+                    type="button"
+                    onClick={onClearAll}
+                    className="text-xs font-semibold text-orange-500 hover:text-orange-600 transition-colors"
+                >
+                    Clear All
+                </button>
+            </div>
+            <div className="max-h-96 overflow-y-auto">
+                {notifications.map((notification) => (
+                    <button
+                        key={notification.id}
+                        type="button"
+                        onClick={() => onNotificationClick(notification)}
+                        className="w-full flex items-start gap-3 p-3 hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors text-left border-b border-gray-50 dark:border-gray-800 last:border-b-0"
+                    >
+                        <div className="mt-1 w-2 h-2 rounded-full shrink-0 bg-orange-500" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                {notification.title}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                {notification.description}
+                            </p>
+                        </div>
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
 export function Navbar() {
     const { theme, setTheme } = useTheme();
     const { user, role, isLoading } = useAuth();
@@ -60,12 +144,23 @@ export function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [notificationOpen, setNotificationOpen] = useState(false);
 
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+    const prevProviderOrdersCount = useRef(0);
+    const prevCustomerStatuses = useRef<Record<string, string>>({});
+    const desktopNotificationRef = useRef<HTMLDivElement>(null);
+    const mobileNotificationRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
+    const userMenuRef = useRef<HTMLDivElement>(null);
 
     const { meals } = useMeals({
         search: searchQuery.trim(),
     });
+
+    const { orders: providerOrders } = useProviderOrders(!isLoading && role === "PROVIDER");
+    const { orders: customerOrders } = useOrders(!isLoading && role === "CUSTOMER");
 
     const searchResults = searchQuery.trim().length > 0 ? meals.slice(0, 5) : [];
 
@@ -78,6 +173,7 @@ export function Navbar() {
 
     useEffect(() => {
         setMounted(true);
+        setNotifications(loadNotifications());
 
         const handleScroll = () => {
             setScrolled(window.scrollY > 20);
@@ -91,9 +187,15 @@ export function Navbar() {
     }, []);
 
     useEffect(() => {
+        if (!mounted) return;
+        saveNotifications(notifications);
+    }, [notifications, mounted]);
+
+    useEffect(() => {
         setMobileMenuOpen(false);
         setUserMenuOpen(false);
         setSearchOpen(false);
+        setNotificationOpen(false);
     }, [pathname]);
 
     useEffect(() => {
@@ -101,10 +203,75 @@ export function Navbar() {
             if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
                 setSearchOpen(false);
             }
+
+            const isInsideDesktop =
+                desktopNotificationRef.current &&
+                desktopNotificationRef.current.contains(e.target as Node);
+            const isInsideMobile =
+                mobileNotificationRef.current &&
+                mobileNotificationRef.current.contains(e.target as Node);
+
+            if (!isInsideDesktop && !isInsideMobile) {
+                setNotificationOpen(false);
+            }
+
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+                setUserMenuOpen(false);
+            }
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("click", handleClickOutside);
+        return () => document.removeEventListener("click", handleClickOutside);
     }, []);
+
+    useEffect(() => {
+        if (role !== "PROVIDER") return;
+
+        if (providerOrders.length > prevProviderOrdersCount.current) {
+            const diff = providerOrders.length - prevProviderOrdersCount.current;
+            const newOrders = providerOrders.slice(0, diff);
+
+            const newNotifications: NotificationItem[] = newOrders.map((order) => ({
+                id: `new-order-${order.id}`,
+                title: "New order received",
+                description: `Order #${order.id.slice(-6).toUpperCase()} from ${order.customer?.name || "Customer"}`,
+                href: `/provider/orders/${order.id}`,
+                type: "new-order",
+                createdAt: order.createdAt,
+            }));
+
+            setNotifications((prev) => {
+                const merged = [...newNotifications, ...prev];
+                const unique = Array.from(new Map(merged.map((n) => [n.id, n])).values());
+                return unique.slice(0, 20);
+            });
+        }
+
+        prevProviderOrdersCount.current = providerOrders.length;
+    }, [providerOrders, role]);
+
+    useEffect(() => {
+        if (role !== "CUSTOMER") return;
+
+        customerOrders.forEach((order) => {
+            const prevStatus = prevCustomerStatuses.current[order.id];
+            if (prevStatus && prevStatus !== order.status) {
+                const notification: NotificationItem = {
+                    id: `status-${order.id}-${order.status}`,
+                    title: `Your order is ${order.status}`,
+                    description: `Order #${order.id.slice(-6).toUpperCase()} updated`,
+                    href: `/customer/orders/${order.id}`,
+                    type: "order-status",
+                    createdAt: order.createdAt,
+                };
+                setNotifications((prev) => {
+                    const merged = [notification, ...prev];
+                    const unique = Array.from(new Map(merged.map((n) => [n.id, n])).values());
+                    return unique.slice(0, 20);
+                });
+            }
+            prevCustomerStatuses.current[order.id] = order.status;
+        });
+    }, [customerOrders, role]);
 
     const toggleTheme = () => {
         setTheme(theme === "dark" ? "light" : "dark");
@@ -147,6 +314,16 @@ export function Navbar() {
         router.push(`/meals/${mealId}`);
     };
 
+    const handleNotificationClick = (notification: NotificationItem) => {
+        setNotificationOpen(false);
+        setNotifications((prev) => prev.filter((n) => n.id !== notification.id));
+        router.push(notification.href);
+    };
+
+    const handleClearAllNotifications = () => {
+        setNotifications([]);
+    };
+
     const handleLogout = async () => {
         try {
             const { error } = await signOut();
@@ -158,6 +335,7 @@ export function Navbar() {
 
             setUserMenuOpen(false);
             setMobileMenuOpen(false);
+            setNotifications([]);
 
             toast.success("Logged out successfully!");
 
@@ -179,6 +357,9 @@ export function Navbar() {
         if (href === "/") return pathname === "/";
         return pathname === href || pathname.startsWith(`${href}/`);
     };
+
+    const showNotification = true;
+    const notificationCount = notifications.length;
 
     return (
         <nav
@@ -225,7 +406,7 @@ export function Navbar() {
                     </div>
                 )}
 
-                <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-1 sm:gap-2">
                     <div className="relative hidden lg:block" ref={searchRef}>
                         <form
                             onSubmit={handleSearch}
@@ -317,6 +498,40 @@ export function Navbar() {
                         )}
                     </button>
 
+                    {showNotification && (
+                        <div className="relative hidden md:block" ref={desktopNotificationRef}>
+                            <button
+                                type="button"
+                                onClick={() => setNotificationOpen(!notificationOpen)}
+                                aria-label="Notifications"
+                                title="Notifications"
+                                className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                            >
+                                <Bell size={20} />
+                                {notificationCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                        {notificationCount > 99 ? "99+" : notificationCount}
+                                    </span>
+                                )}
+                            </button>
+
+                            {notificationOpen && (
+                                <div className="absolute right-0 top-full mt-3 w-80 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl overflow-hidden z-50">
+                                    <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                                        <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                            Notifications
+                                        </p>
+                                    </div>
+                                    <NotificationList
+                                        notifications={notifications}
+                                        onNotificationClick={handleNotificationClick}
+                                        onClearAll={handleClearAllNotifications}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {!isLoading && role === "CUSTOMER" && (
                         <Link
                             href="/cart"
@@ -336,7 +551,7 @@ export function Navbar() {
                     <div className="hidden md:flex items-center gap-2 sm:gap-3">
                         {!isLoading && (
                             user ? (
-                                <div className="relative">
+                                <div className="relative" ref={userMenuRef}>
                                     <button
                                         type="button"
                                         onClick={() => setUserMenuOpen(!userMenuOpen)}
@@ -430,7 +645,41 @@ export function Navbar() {
                         )}
                     </div>
 
-                    <div className="md:hidden">
+                    <div className="md:hidden flex items-center gap-0.5">
+                        {showNotification && (
+                            <div className="relative" ref={mobileNotificationRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setNotificationOpen(!notificationOpen)}
+                                    aria-label="Notifications"
+                                    title="Notifications"
+                                    className="relative flex items-center justify-center w-10 h-10 rounded-full bg-transparent hover:bg-orange-50 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 hover:text-orange-500 transition-colors cursor-pointer shrink-0"
+                                >
+                                    <Bell size={20} />
+                                    {notificationCount > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-gray-950">
+                                            {notificationCount > 99 ? "99+" : notificationCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                {notificationOpen && (
+                                    <div className="absolute right-0 top-full mt-3 w-80 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl overflow-hidden z-50">
+                                        <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                                            <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                                Notifications
+                                            </p>
+                                        </div>
+                                        <NotificationList
+                                            notifications={notifications}
+                                            onNotificationClick={handleNotificationClick}
+                                            onClearAll={handleClearAllNotifications}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         {!isLoading && user && role === "CUSTOMER" && (
                             <Link
                                 href="/cart"

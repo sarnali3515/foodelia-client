@@ -45,7 +45,6 @@ export function MealDetails({ id }: { id: string }) {
     const handleAddToCart = async () => {
         if (!meal) return;
 
-        // Login check
         if (!authLoading && !user) {
             toast.error("Please login to add items to your cart");
             router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);

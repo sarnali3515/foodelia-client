@@ -1,4 +1,5 @@
 import useSWRMutation from "swr/mutation";
+import { useSWRConfig } from "swr";
 
 interface AddToCartArg {
     mealId: string;
@@ -23,7 +24,16 @@ const addToCartFetcher = async (url: string, { arg }: { arg: AddToCartArg }) => 
 };
 
 export const useAddToCart = () => {
-    const { trigger, isMutating } = useSWRMutation("/cart", addToCartFetcher);
+    const { mutate } = useSWRConfig();
+
+    const { trigger, isMutating } = useSWRMutation("/cart", addToCartFetcher, {
+        onSuccess: () => {
+            mutate("/cart");
+        },
+        onError: () => {
+            mutate("/cart");
+        },
+    });
 
     return {
         addToCart: trigger,

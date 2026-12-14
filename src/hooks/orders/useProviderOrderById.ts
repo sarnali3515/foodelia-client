@@ -6,7 +6,12 @@ export const useProviderOrderById = (id?: string) => {
     const { data, error, isLoading, mutate } = useSWR<OrderResponse>(
         id ? `/provider/orders/${id}` : null,
         fetcher,
-        { revalidateOnFocus: false }
+        {
+            revalidateOnFocus: false,
+            refreshInterval: 3000,
+            refreshWhenHidden: false,
+            refreshWhenOffline: false,
+        }
     );
 
     return {

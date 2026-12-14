@@ -2,11 +2,16 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { OrdersResponse } from "@/types/order";
 
-export const useOrders = () => {
+export const useOrders = (enabled: boolean = true) => {
     const { data, error, isLoading, mutate } = useSWR<OrdersResponse>(
-        "/orders",
+        enabled ? "/orders" : null,
         fetcher,
-        { revalidateOnFocus: false }
+        {
+            revalidateOnFocus: false,
+            refreshInterval: 3000,
+            refreshWhenHidden: false,
+            refreshWhenOffline: false,
+        }
     );
 
     return {
