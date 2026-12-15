@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import {
     Star,
     Clock,
@@ -10,12 +12,54 @@ import {
     ShoppingBag,
     Sparkles,
     ArrowUpRight,
+    Loader2,
 } from "lucide-react";
 import { useMeals } from "@/hooks/meals";
+import { useAddToCart } from "@/hooks/cart";
+import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
+import { Meal } from "@/types/meal";
 
 export function FeaturedMeals() {
     const { meals, isLoading } = useMeals();
+    const { addToCart, isAdding } = useAddToCart();
+    const { user, role, isLoading: authLoading } = useAuth();
+    const router = useRouter();
+    const pathname = usePathname();
+
+    const [addingId, setAddingId] = useState<string | null>(null);
+
+    const handleAddToCart = async (e: React.MouseEvent, meal: Meal) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Not logged in → redirect to login
+        if (!authLoading && !user) {
+            toast.error("Please login as a customer to add items to your cart");
+            router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+            return;
+        }
+
+        // Logged in but not a customer
+        if (!authLoading && user && role !== "CUSTOMER") {
+            toast.error("Please login as a customer to add items to your cart");
+            return;
+        }
+
+        if (addingId) return;
+
+        setAddingId(meal.id);
+
+        try {
+            await addToCart({ mealId: meal.id, quantity: 1 });
+            toast.success(`${meal.name} added to cart!`);
+        } catch (error: any) {
+            toast.error(error.message || "Failed to add to cart");
+        } finally {
+            setAddingId(null);
+        }
+    };
 
     if (isLoading) {
         return (
@@ -98,6 +142,8 @@ export function FeaturedMeals() {
                 <div className="flex overflow-x-auto gap-5 sm:gap-7 pb-8 pt-3 snap-x snap-mandatory no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible lg:gap-6">
                     {displayMeals.map((meal, index) => {
                         const tag = getTag(index);
+                        const isThisAdding = addingId === meal.id;
+
                         return (
                             <Link
                                 key={meal.id}
@@ -137,10 +183,15 @@ export function FeaturedMeals() {
                                     <button
                                         type="button"
                                         aria-label={`Add ${meal.name} to cart`}
-                                        onClick={(e) => e.preventDefault()}
-                                        className="absolute bottom-3 right-3 w-11 h-11 2xl:w-12 2xl:h-12 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 transition-all duration-300 hover:scale-110 active:scale-95"
+                                        onClick={(e) => handleAddToCart(e, meal)}
+                                        disabled={isThisAdding || isAdding}
+                                        className="absolute bottom-3 right-3 w-11 h-11 2xl:w-12 2xl:h-12 rounded-full bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 transition-all duration-300 hover:scale-110 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed z-10"
                                     >
-                                        <Plus className="w-5 h-5 2xl:w-6 2xl:h-6" />
+                                        {isThisAdding ? (
+                                            <Loader2 className="w-5 h-5 2xl:w-6 2xl:h-6 animate-spin" />
+                                        ) : (
+                                            <Plus className="w-5 h-5 2xl:w-6 2xl:h-6" />
+                                        )}
                                     </button>
                                 </div>
 

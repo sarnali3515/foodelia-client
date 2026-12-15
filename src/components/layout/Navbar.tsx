@@ -58,6 +58,8 @@ interface NotificationItem {
 }
 
 const NOTIFICATION_STORAGE_KEY = "foodelia_notifications";
+const SEEN_PROVIDER_ORDERS_KEY = "foodelia_seen_provider_orders";
+const SEEN_CUSTOMER_STATUS_KEY = "foodelia_seen_customer_status";
 
 function loadNotifications(): NotificationItem[] {
     if (typeof window === "undefined") return [];
@@ -73,6 +75,44 @@ function saveNotifications(notifications: NotificationItem[]) {
     if (typeof window === "undefined") return;
     try {
         localStorage.setItem(NOTIFICATION_STORAGE_KEY, JSON.stringify(notifications));
+    } catch {
+        // ignore
+    }
+}
+
+function loadSeenOrderIds(): Set<string> {
+    if (typeof window === "undefined") return new Set();
+    try {
+        const raw = localStorage.getItem(SEEN_PROVIDER_ORDERS_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function saveSeenOrderIds(ids: Set<string>) {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(SEEN_PROVIDER_ORDERS_KEY, JSON.stringify([...ids]));
+    } catch {
+        // ignore
+    }
+}
+
+function loadSeenCustomerStatuses(): Record<string, string> {
+    if (typeof window === "undefined") return {};
+    try {
+        const raw = localStorage.getItem(SEEN_CUSTOMER_STATUS_KEY);
+        return raw ? JSON.parse(raw) : {};
+    } catch {
+        return {};
+    }
+}
+
+function saveSeenCustomerStatuses(statuses: Record<string, string>) {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(SEEN_CUSTOMER_STATUS_KEY, JSON.stringify(statuses));
     } catch {
         // ignore
     }
@@ -148,8 +188,8 @@ export function Navbar() {
 
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
-    const prevProviderOrdersCount = useRef(0);
-    const prevCustomerStatuses = useRef<Record<string, string>>({});
+    const seenProviderOrders = useRef<Set<string>>(new Set());
+    const seenCustomerStatuses = useRef<Record<string, string>>({});
     const desktopNotificationRef = useRef<HTMLDivElement>(null);
     const mobileNotificationRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
@@ -174,6 +214,8 @@ export function Navbar() {
     useEffect(() => {
         setMounted(true);
         setNotifications(loadNotifications());
+        seenProviderOrders.current = loadSeenOrderIds();
+        seenCustomerStatuses.current = loadSeenCustomerStatuses();
 
         const handleScroll = () => {
             setScrolled(window.scrollY > 20);
@@ -223,13 +265,23 @@ export function Navbar() {
         return () => document.removeEventListener("click", handleClickOutside);
     }, []);
 
+    // Provider new-order notifications (ID-based tracking)
     useEffect(() => {
         if (role !== "PROVIDER") return;
+        if (!providerOrders || providerOrders.length === 0) return;
 
-        if (providerOrders.length > prevProviderOrdersCount.current) {
-            const diff = providerOrders.length - prevProviderOrdersCount.current;
-            const newOrders = providerOrders.slice(0, diff);
+        const seen = seenProviderOrders.current;
 
+        // First ever load: mark all existing orders as seen, no notifications
+        if (seen.size === 0) {
+            providerOrders.forEach((order) => seen.add(order.id));
+            saveSeenOrderIds(seen);
+            return;
+        }
+
+        const newOrders = providerOrders.filter((order) => !seen.has(order.id));
+
+        if (newOrders.length > 0) {
             const newNotifications: NotificationItem[] = newOrders.map((order) => ({
                 id: `new-order-${order.id}`,
                 title: "New order received",
@@ -246,31 +298,52 @@ export function Navbar() {
             });
         }
 
-        prevProviderOrdersCount.current = providerOrders.length;
+        providerOrders.forEach((order) => seen.add(order.id));
+        saveSeenOrderIds(seen);
     }, [providerOrders, role]);
 
+    // Customer order-status notifications (status-based tracking)
     useEffect(() => {
         if (role !== "CUSTOMER") return;
+        if (!customerOrders || customerOrders.length === 0) return;
+
+        const seen = seenCustomerStatuses.current;
+
+        // First ever load: mark all current statuses as seen
+        if (Object.keys(seen).length === 0) {
+            customerOrders.forEach((order) => {
+                seen[order.id] = order.status;
+            });
+            saveSeenCustomerStatuses(seen);
+            return;
+        }
+
+        const changed: NotificationItem[] = [];
 
         customerOrders.forEach((order) => {
-            const prevStatus = prevCustomerStatuses.current[order.id];
+            const prevStatus = seen[order.id];
             if (prevStatus && prevStatus !== order.status) {
-                const notification: NotificationItem = {
+                changed.push({
                     id: `status-${order.id}-${order.status}`,
                     title: `Your order is ${order.status}`,
                     description: `Order #${order.id.slice(-6).toUpperCase()} updated`,
                     href: `/customer/orders/${order.id}`,
                     type: "order-status",
                     createdAt: order.createdAt,
-                };
-                setNotifications((prev) => {
-                    const merged = [notification, ...prev];
-                    const unique = Array.from(new Map(merged.map((n) => [n.id, n])).values());
-                    return unique.slice(0, 20);
                 });
             }
-            prevCustomerStatuses.current[order.id] = order.status;
+            seen[order.id] = order.status;
         });
+
+        if (changed.length > 0) {
+            setNotifications((prev) => {
+                const merged = [...changed, ...prev];
+                const unique = Array.from(new Map(merged.map((n) => [n.id, n])).values());
+                return unique.slice(0, 20);
+            });
+        }
+
+        saveSeenCustomerStatuses(seen);
     }, [customerOrders, role]);
 
     const toggleTheme = () => {
@@ -316,12 +389,17 @@ export function Navbar() {
 
     const handleNotificationClick = (notification: NotificationItem) => {
         setNotificationOpen(false);
-        setNotifications((prev) => prev.filter((n) => n.id !== notification.id));
+        setNotifications((prev) => {
+            const updated = prev.filter((n) => n.id !== notification.id);
+            saveNotifications(updated);
+            return updated;
+        });
         router.push(notification.href);
     };
 
     const handleClearAllNotifications = () => {
         setNotifications([]);
+        saveNotifications([]);
     };
 
     const handleLogout = async () => {
@@ -336,6 +414,17 @@ export function Navbar() {
             setUserMenuOpen(false);
             setMobileMenuOpen(false);
             setNotifications([]);
+            saveNotifications([]);
+
+            // Clear seen-tracking so next login starts fresh
+            try {
+                localStorage.removeItem(SEEN_PROVIDER_ORDERS_KEY);
+                localStorage.removeItem(SEEN_CUSTOMER_STATUS_KEY);
+            } catch {
+                // ignore
+            }
+            seenProviderOrders.current = new Set();
+            seenCustomerStatuses.current = {};
 
             toast.success("Logged out successfully!");
 

@@ -17,7 +17,7 @@ interface MealsGridProps {
 
 export function MealsGrid({ meals, isLoading }: MealsGridProps) {
     const { addToCart, isAdding } = useAddToCart();
-    const { user, isLoading: authLoading } = useAuth();
+    const { user, role, isLoading: authLoading } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
 
@@ -27,9 +27,16 @@ export function MealsGrid({ meals, isLoading }: MealsGridProps) {
         e.preventDefault();
         e.stopPropagation();
 
+        // Not logged in → redirect to login
         if (!authLoading && !user) {
-            toast.error("Please login to add items to your cart");
+            toast.error("Please login as a customer to add items to your cart");
             router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+            return;
+        }
+
+        // Logged in but not a customer
+        if (!authLoading && user && role !== "CUSTOMER") {
+            toast.error("Please login as a customer to add items to your cart");
             return;
         }
 

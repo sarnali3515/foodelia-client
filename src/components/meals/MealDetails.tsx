@@ -27,7 +27,7 @@ export function MealDetails({ id }: { id: string }) {
     const { meal, isLoading, isError } = useMealById(id);
     const { reviews, meta } = useMealReviews(id);
     const { addToCart, isAdding } = useAddToCart();
-    const { user, isLoading: authLoading } = useAuth();
+    const { user, role, isLoading: authLoading } = useAuth();
 
     const router = useRouter();
     const pathname = usePathname();
@@ -45,9 +45,16 @@ export function MealDetails({ id }: { id: string }) {
     const handleAddToCart = async () => {
         if (!meal) return;
 
+        // Not logged in → redirect to login
         if (!authLoading && !user) {
-            toast.error("Please login to add items to your cart");
+            toast.error("Please login as a customer to add items to your cart");
             router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+            return;
+        }
+
+        // Logged in but not a customer
+        if (!authLoading && user && role !== "CUSTOMER") {
+            toast.error("Please login as a customer to add items to your cart");
             return;
         }
 
