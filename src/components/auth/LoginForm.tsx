@@ -6,13 +6,21 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { signIn } from "@/lib/auth-client";
+import { signIn, sendVerificationEmail } from "@/lib/auth-client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Eye, EyeOff, Mail, Lock, UtensilsCrossed } from "lucide-react";
+import {
+    Eye,
+    EyeOff,
+    Mail,
+    Lock,
+    UtensilsCrossed,
+    MailCheck,
+    RefreshCw,
+} from "lucide-react";
 
 const loginSchema = z.object({
     email: z.string().email("Invalid email address"),
@@ -23,8 +31,11 @@ function LoginFormContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { user, role, isLoading: authLoading } = useAuth();
+
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+    const [resending, setResending] = useState(false);
 
     const {
         register,
@@ -48,22 +59,36 @@ function LoginFormContent() {
         }
     }, [user, role, authLoading, router, searchParams]);
 
+    const callbackUrl = searchParams.get("callbackUrl");
+    const loginHref = callbackUrl
+        ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+        : "/login";
+
     const onSubmit = async (values: z.infer<typeof loginSchema>) => {
         setIsLoading(true);
+
         try {
-            const { data, error } = await signIn.email({
+            const { error } = await signIn.email({
                 email: values.email,
                 password: values.password,
             });
 
             if (error) {
+                // Email not verified → backend already sent a fresh verification email
+                if (
+                    error.code === "EMAIL_NOT_VERIFIED" ||
+                    error.status === 403
+                ) {
+                    setUnverifiedEmail(values.email);
+
+                    return;
+                }
+
                 toast.error(error.message || "Invalid credentials");
                 return;
             }
 
             toast.success("Logged in successfully!");
-
-            const callbackUrl = searchParams.get("callbackUrl");
 
             if (callbackUrl) {
                 router.push(callbackUrl);
@@ -71,13 +96,99 @@ function LoginFormContent() {
                 router.replace("/");
             }
             router.refresh();
-        } catch (error) {
+        } catch {
             toast.error("Something went wrong!");
         } finally {
             setIsLoading(false);
         }
     };
 
+    const handleResend = async () => {
+        if (!unverifiedEmail) return;
+
+        setResending(true);
+        try {
+            const { error } = await sendVerificationEmail({
+                email: unverifiedEmail,
+                callbackURL: callbackUrl || "/verify-email",
+            });
+
+            if (error) {
+                toast.error(error.message || "Failed to resend verification email");
+                return;
+            }
+
+            toast.success("Verification email sent again!");
+        } catch {
+            toast.error("Something went wrong!");
+        } finally {
+            setResending(false);
+        }
+    };
+
+    // ---------- Verification pending screen (same as register) ----------
+    if (unverifiedEmail) {
+        return (
+            <div className="w-full max-w-lg rounded-2xl border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-7 sm:p-9 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
+                <Link href="/" className="flex items-center justify-center gap-2 mb-6">
+                    <div className="bg-orange-500 p-1.5 rounded-full text-white">
+                        <UtensilsCrossed size={20} />
+                    </div>
+                    <span className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">
+                        <span className="text-orange-500">Food</span>elia
+                    </span>
+                </Link>
+
+                <div className="flex flex-col items-center text-center">
+                    <div className="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center mb-4">
+                        <MailCheck className="w-8 h-8 text-orange-500" />
+                    </div>
+
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                        Check your <span className="text-orange-500">email</span>
+                    </h1>
+
+                    <p className="mt-3 text-sm text-gray-500 dark:text-gray-400 max-w-md">
+                        Your email is not verified yet. We&apos;ve sent a new
+                        verification link to{" "}
+                        <span className="font-bold text-gray-900 dark:text-white">
+                            {unverifiedEmail}
+                        </span>
+                        . Click the link to activate your account.
+                    </p>
+
+                    <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 max-w-md">
+                        Didn&apos;t receive it? Check spam or resend below.
+                    </p>
+
+                    <div className="mt-6 w-full max-w-sm space-y-3">
+                        <Button
+                            type="button"
+                            onClick={handleResend}
+                            disabled={resending}
+                            variant="outline"
+                            className="w-full h-11 rounded-xl border-orange-200 dark:border-orange-500/30 text-orange-600 dark:text-orange-400 font-bold text-sm hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors"
+                        >
+                            {resending ? (
+                                <span className="flex items-center gap-2">
+                                    <RefreshCw className="w-4 h-4 animate-spin" />
+                                    Sending...
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-2">
+                                    <RefreshCw className="w-4 h-4" />
+                                    Resend verification email
+                                </span>
+                            )}
+                        </Button>
+
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ---------- Login form ----------
     return (
         <div className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-7 sm:p-9 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
             <div className="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-orange-100/60 dark:bg-orange-500/10 blur-3xl pointer-events-none" />
@@ -166,7 +277,7 @@ function LoginFormContent() {
                 </form>
 
                 <div className="mt-7 pt-6 border-t border-gray-100 dark:border-gray-800 text-center text-sm text-gray-500 dark:text-gray-400">
-                    Don't have an account?{" "}
+                    Don&apos;t have an account?{" "}
                     <Link
                         href="/register"
                         className="text-orange-500 font-bold hover:text-orange-600 hover:underline underline-offset-4 transition-colors"

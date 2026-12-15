@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useState } from "react";
@@ -7,7 +6,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { signUp } from "@/lib/auth-client";
+import { signUp, sendVerificationEmail } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,16 +23,24 @@ import {
     ArrowRight,
     ShoppingBag,
     Store,
+    MailCheck,
+    RefreshCw,
 } from "lucide-react";
 
 const registerSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.email("Invalid email address"),
+    email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    phone: z.string().min(11, "Phone number must be at least 11 characters").optional().or(z.literal("")),
+    phone: z
+        .string()
+        .min(11, "Phone number must be at least 11 characters")
+        .optional()
+        .or(z.literal("")),
     image: z.string().url("Invalid image URL").optional().or(z.literal("")),
     role: z.enum(["CUSTOMER", "PROVIDER"]),
 });
+
+type RegisterValues = z.infer<typeof registerSchema>;
 
 function RegisterFormContent() {
     const router = useRouter();
@@ -41,6 +48,8 @@ function RegisterFormContent() {
 
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [verificationSentTo, setVerificationSentTo] = useState<string | null>(null);
+    const [resending, setResending] = useState(false);
 
     const callbackUrl = searchParams.get("callbackUrl");
 
@@ -50,7 +59,7 @@ function RegisterFormContent() {
         formState: { errors },
         watch,
         setValue,
-    } = useForm<z.infer<typeof registerSchema>>({
+    } = useForm<RegisterValues>({
         resolver: zodResolver(registerSchema),
         defaultValues: {
             name: "",
@@ -74,43 +83,66 @@ function RegisterFormContent() {
         ) {
             return callbackUrl;
         }
-
         return null;
     };
 
-    const onSubmit = async (values: z.infer<typeof registerSchema>) => {
+    const onSubmit = async (values: RegisterValues) => {
         setIsLoading(true);
 
         try {
-            const { error } = await signUp.email({
+            const { data, error } = await signUp.email({
                 name: values.name,
                 email: values.email,
                 password: values.password,
                 phone: values.phone || undefined,
                 image: values.image || undefined,
                 role: values.role,
+                callbackURL: getSafeCallbackUrl() || "/",
             } as any);
 
             if (error) {
-                toast.error(error.message || "Registration failed");
+                const message = error.message || "Registration failed";
+
+                if (
+                    message.toLowerCase().includes("already") ||
+                    message.toLowerCase().includes("exists")
+                ) {
+                    toast.error("This email is already registered. Try logging in.");
+                } else {
+                    toast.error(message);
+                }
                 return;
             }
 
-            toast.success("Account created successfully!");
+            setVerificationSentTo(values.email);
+            toast.success("Account created! Please check your email to verify.");
+        } catch (err: any) {
+            toast.error(err?.message || "Something went wrong!");
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-            const safeCallbackUrl = getSafeCallbackUrl();
+    const handleResendVerification = async () => {
+        if (!verificationSentTo) return;
 
-            if (safeCallbackUrl) {
-                router.replace(safeCallbackUrl);
-            } else {
-                router.replace("/");
+        setResending(true);
+        try {
+            const { error } = await sendVerificationEmail({
+                email: verificationSentTo,
+                callbackURL: getSafeCallbackUrl() || "/",
+            });
+
+            if (error) {
+                toast.error(error.message || "Failed to resend verification email");
+                return;
             }
 
-            router.refresh();
+            toast.success("Verification email sent again!");
         } catch {
             toast.error("Something went wrong!");
         } finally {
-            setIsLoading(false);
+            setResending(false);
         }
     };
 
@@ -122,10 +154,71 @@ function RegisterFormContent() {
         ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
         : "/login";
 
+    // ---------- Verification pending screen ----------
+    if (verificationSentTo) {
+        return (
+            <div className="w-full max-w-2xl rounded-2xl border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-7 sm:p-9 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
+                <Link href="/" className="flex items-center justify-center gap-2 mb-6">
+                    <div className="bg-orange-500 p-1.5 rounded-full text-white">
+                        <UtensilsCrossed size={20} />
+                    </div>
+                    <span className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">
+                        <span className="text-orange-500">Food</span>elia
+                    </span>
+                </Link>
+
+                <div className="flex flex-col items-center text-center">
+                    <div className="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center mb-4">
+                        <MailCheck className="w-8 h-8 text-orange-500" />
+                    </div>
+
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-950 dark:text-white tracking-tight">
+                        Check your <span className="text-orange-500">email</span>
+                    </h1>
+
+                    <p className="mt-3 text-sm text-gray-500 dark:text-gray-400 max-w-md">
+                        We&apos;ve sent a verification link to{" "}
+                        <span className="font-bold text-gray-900 dark:text-white">
+                            {verificationSentTo}
+                        </span>
+                        . Click the link to activate your account.
+                    </p>
+
+                    <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 max-w-md">
+                        Didn&apos;t receive it? Check spam or resend below.
+                    </p>
+
+                    <div className="mt-6 w-full max-w-sm space-y-3">
+                        <Button
+                            type="button"
+                            onClick={handleResendVerification}
+                            disabled={resending}
+                            variant="outline"
+                            className="w-full h-11 rounded-xl border-orange-200 dark:border-orange-500/30 text-orange-600 dark:text-orange-400 font-bold text-sm hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors"
+                        >
+                            {resending ? (
+                                <span className="flex items-center gap-2">
+                                    <RefreshCw className="w-4 h-4 animate-spin" />
+                                    Sending...
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-2">
+                                    <RefreshCw className="w-4 h-4" />
+                                    Resend verification email
+                                </span>
+                            )}
+                        </Button>
+
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ---------- Registration form ----------
     return (
         <div className="w-full max-w-2xl rounded-2xl border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 sm:p-7 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
 
-            {/* Brand */}
             <Link href="/" className="flex items-center justify-center gap-2 mb-4">
                 <div className="bg-orange-500 p-1.5 rounded-full text-white">
                     <UtensilsCrossed size={20} />
@@ -135,16 +228,17 @@ function RegisterFormContent() {
                 </span>
             </Link>
 
-            {/* Header */}
             <div className="text-center mb-5">
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-950 dark:text-white tracking-tight">
                     Create Your <span className="text-orange-500">Account.</span>
                 </h1>
+                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    You&apos;ll need to verify your email to activate your account.
+                </p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
 
-                {/* Name & Email */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                         <Label htmlFor="name" className="text-xs font-bold text-gray-700 dark:text-gray-300">
@@ -180,7 +274,6 @@ function RegisterFormContent() {
                     </div>
                 </div>
 
-                {/* Password */}
                 <div className="space-y-1.5">
                     <Label htmlFor="password" className="text-xs font-bold text-gray-700 dark:text-gray-300">
                         Password <span className="text-orange-500">*</span>
@@ -206,7 +299,6 @@ function RegisterFormContent() {
                     {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
                 </div>
 
-                {/* Phone & Image */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                         <Label htmlFor="phone" className="text-xs font-bold text-gray-700 dark:text-gray-300">
@@ -242,7 +334,6 @@ function RegisterFormContent() {
                     </div>
                 </div>
 
-                {/* Role Selection */}
                 <div className="space-y-2 pt-1">
                     <Label className="text-xs font-bold text-gray-700 dark:text-gray-300">
                         I want to join as <span className="text-orange-500">*</span>
@@ -276,7 +367,6 @@ function RegisterFormContent() {
                     </div>
                 </div>
 
-                {/* Submit */}
                 <Button
                     type="submit"
                     disabled={isLoading}
@@ -291,7 +381,6 @@ function RegisterFormContent() {
                 </Button>
             </form>
 
-            {/* Login Link */}
             <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-center text-sm text-gray-500 dark:text-gray-400">
                 Already have an account?{" "}
                 <Link
