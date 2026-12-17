@@ -1,5 +1,6 @@
 export interface OrderItem {
     id: string;
+    mealId: string;
     mealName: string;
     quantity: number;
     price?: number;
@@ -13,6 +14,14 @@ export interface OrderItem {
             restaurantName: string;
         };
     };
+}
+
+export interface OrderReview {
+    id: string;
+    mealId: string;
+    rating: number;
+    comment: string;
+    createdAt: string;
 }
 
 export interface Order {
@@ -36,6 +45,7 @@ export interface Order {
         restaurantName: string;
     };
     orderItems: OrderItem[];
+    reviews?: OrderReview[];
 }
 
 export interface OrdersResponse {

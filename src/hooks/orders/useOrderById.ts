@@ -3,7 +3,7 @@ import { fetcher } from "@/lib/fetcher";
 import { OrderResponse } from "@/types/order";
 
 export const useOrderById = (id?: string) => {
-    const { data, error, isLoading } = useSWR<OrderResponse>(
+    const { data, error, isLoading, mutate } = useSWR<OrderResponse>(
         id ? `/orders/${id}` : null,
         fetcher,
         {
@@ -18,5 +18,6 @@ export const useOrderById = (id?: string) => {
         order: data?.data || null,
         isLoading,
         isError: !!error,
+        mutate
     };
 };

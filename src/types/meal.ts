@@ -1,24 +1,25 @@
 export interface Meal {
     id: string;
     name: string;
-    restaurant?: string;
     price: number;
-    rating?: number;
+    image: string;
+    description?: string;
     time?: string;
-    createdAt?: string;
+    rating?: number;
+    reviewCount?: number;
+    _count?: { reviews: number };
+    reviews?: Array<{ rating: number }>;
+    createdAt: string;
+    provider?: {
+        id: string;
+        restaurantName: string;
+        logo?: string;
+        address?: string;
+    };
     category?: {
         id: string;
         name: string;
     };
-    provider?: {
-        id: string;
-        restaurantName: string;
-        logo: string;
-        address: string;
-    };
-    image: string;
-    description?: string;
-    isAvailable?: boolean;
 }
 
 export interface MealsResponse {

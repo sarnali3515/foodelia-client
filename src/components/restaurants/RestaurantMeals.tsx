@@ -112,7 +112,29 @@ export function RestaurantMeals({
 
                             <div className="absolute top-3 right-3 bg-white/90 dark:bg-black/70 backdrop-blur-md text-gray-900 dark:text-white text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm z-10">
                                 <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                                {meal.rating || 4.5}
+                                {(() => {
+                                    const reviews = meal.reviews || [];
+                                    if (reviews.length === 0) {
+                                        return (
+                                            <span className="text-[10px] font-medium opacity-70">
+                                                (0)
+                                            </span>
+                                        );
+                                    }
+                                    const avg =
+                                        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+                                    const count = meal._count?.reviews ?? reviews.length;
+                                    return (
+                                        <>
+                                            {Number(avg.toFixed(1))}
+                                            {count > 0 && (
+                                                <span className="text-[10px] font-medium opacity-70">
+                                                    ({count})
+                                                </span>
+                                            )}
+                                        </>
+                                    );
+                                })()}
                             </div>
 
                             <button

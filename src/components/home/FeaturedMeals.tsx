@@ -175,10 +175,24 @@ export function FeaturedMeals() {
                                         {tag.tag}
                                     </div>
 
-                                    <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/90 dark:bg-gray-950/85 backdrop-blur-md text-gray-900 dark:text-white text-xs font-bold px-3 py-2 rounded-full shadow-sm">
+                                    <div className="absolute top-3 right-3 bg-white/90 dark:bg-black/70 backdrop-blur-md text-gray-900 dark:text-white text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm z-10">
                                         <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                                        {meal.rating || 4.5}
+                                        {meal.rating && meal.rating > 0 ? (
+                                            <>
+                                                {meal.rating.toFixed(1)}
+                                                {meal.reviewCount !== undefined && meal.reviewCount > 0 && (
+                                                    <span className="text-[10px] font-medium opacity-70">
+                                                        ({meal.reviewCount})
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <span className="text-[10px] font-medium opacity-70">
+                                                (0)
+                                            </span>
+                                        )}
                                     </div>
+
 
                                     <button
                                         type="button"

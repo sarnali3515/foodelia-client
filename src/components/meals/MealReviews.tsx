@@ -39,8 +39,8 @@ export function MealReviews({ mealId }: { mealId: string }) {
                                 <Star
                                     key={star}
                                     className={`w-5 h-5 ${star <= Math.round(averageRating)
-                                            ? "fill-yellow-400 text-yellow-400"
-                                            : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+                                        ? "fill-yellow-400 text-yellow-400"
+                                        : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
                                         }`}
                                 />
                             ))}
@@ -55,13 +55,6 @@ export function MealReviews({ mealId }: { mealId: string }) {
                         </span>
                     </div>
                 </div>
-
-                <Button
-                    variant="outline"
-                    className="rounded-full font-bold border-gray-200 dark:border-gray-700"
-                >
-                    Write a Review
-                </Button>
             </div>
 
             <div className="space-y-6">
@@ -97,8 +90,8 @@ export function MealReviews({ mealId }: { mealId: string }) {
                                         <Star
                                             key={star}
                                             className={`w-4 h-4 ${star <= review.rating
-                                                    ? "fill-yellow-400 text-yellow-400"
-                                                    : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+                                                ? "fill-yellow-400 text-yellow-400"
+                                                : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
                                                 }`}
                                         />
                                     ))}
