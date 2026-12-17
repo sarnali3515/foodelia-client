@@ -1,7 +1,6 @@
-
 "use client";
 
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2, Check } from "lucide-react";
 
 interface CartItemProps {
     item: {
@@ -14,15 +13,43 @@ interface CartItemProps {
     };
     onUpdateQuantity: (id: string, newQty: number) => void;
     onRemove: (id: string) => void;
+    selected?: boolean;
+    onToggleSelect?: (id: string) => void;
+    selectDisabled?: boolean;
 }
 
-export function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
+export function CartItem({
+    item,
+    onUpdateQuantity,
+    onRemove,
+    selected = false,
+    onToggleSelect,
+    selectDisabled = false,
+}: CartItemProps) {
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 bg-white dark:bg-gray-900 p-3 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm transition-all hover:shadow-md">
-
-            {/* Image & Details */}
+        <div
+            className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl border shadow-sm transition-all hover:shadow-md ${selected
+                    ? "bg-orange-50/40 dark:bg-orange-500/5 border-orange-200 dark:border-orange-500/30"
+                    : "bg-white dark:bg-gray-900 border-gray-100 dark:border-gray-800"
+                }`}
+        >
             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full">
-                {/* Image */}
+                <button
+                    type="button"
+                    onClick={() => onToggleSelect?.(item.id)}
+                    disabled={selectDisabled}
+                    aria-label={`Select ${item.name}`}
+                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${selected
+                            ? "bg-orange-500 border-orange-500 text-white"
+                            : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
+                        } ${selectDisabled
+                            ? "opacity-40 cursor-not-allowed"
+                            : "cursor-pointer"
+                        }`}
+                >
+                    {selected && <Check className="w-3.5 h-3.5" />}
+                </button>
+
                 <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -32,7 +59,6 @@ export function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                     />
                 </div>
 
-                {/* Details */}
                 <div className="flex-1 min-w-0">
                     <p className="text-[10px] sm:text-xs font-bold text-orange-500 uppercase tracking-wide mb-1 line-clamp-1">
                         {item.restaurant}
@@ -48,10 +74,7 @@ export function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                 </div>
             </div>
 
-            {/* Actions */}
             <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 sm:gap-6 border-t border-gray-100 dark:border-gray-800 sm:border-t-0 pt-3 sm:pt-0">
-
-                {/* Quantity Selector */}
                 <div className="flex items-center gap-2 sm:gap-3 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-gray-800 rounded-full p-1">
                     <button
                         type="button"
@@ -78,7 +101,6 @@ export function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                     </button>
                 </div>
 
-                {/* Remove Button */}
                 <button
                     type="button"
                     aria-label={`Remove ${item.name} from cart`}

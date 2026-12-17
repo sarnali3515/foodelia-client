@@ -7,6 +7,7 @@ interface CartSummaryProps {
     deliveryFee: number;
     total: number;
     itemCount: number;
+    checkoutHref?: string;
 }
 
 export function CartSummary({
@@ -14,9 +15,12 @@ export function CartSummary({
     deliveryFee,
     total,
     itemCount,
+    checkoutHref = "/checkout",
 }: CartSummaryProps) {
+    const isDisabled = itemCount === 0;
+
     return (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] sticky top-24">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 border border-gray-100 dark:border-gray-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <h2 className="text-lg sm:text-xl font-black text-gray-950 dark:text-white mb-5 sm:mb-6">
                 Order Summary
             </h2>
@@ -49,12 +53,22 @@ export function CartSummary({
                 </span>
             </div>
 
-            <Link href="/checkout" className="block">
-                <Button className="w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-sm sm:text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 sm:hover:-translate-y-1">
-                    Proceed to Checkout
+            {isDisabled ? (
+                <Button
+                    disabled
+                    className="w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 text-sm sm:text-lg font-bold cursor-not-allowed"
+                >
+                    Select items to checkout
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
                 </Button>
-            </Link>
+            ) : (
+                <Link href={checkoutHref} className="block">
+                    <Button className="w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-sm sm:text-lg font-bold shadow-xl shadow-orange-500/20 transition-all duration-300 sm:hover:-translate-y-1">
+                        Proceed to Checkout
+                        <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
+                    </Button>
+                </Link>
+            )}
 
             <div className="mt-5 sm:mt-6 flex items-center justify-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400">
                 <ShieldCheck className="w-4 h-4 shrink-0" />

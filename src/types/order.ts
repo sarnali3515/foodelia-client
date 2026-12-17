@@ -58,10 +58,14 @@ export interface CreateOrderInput {
     deliveryAddress: string;
     phone: string;
     paymentMethod?: string;
+    items?: string[];
 }
 
 export interface CreateOrderResponse {
     success: boolean;
     message?: string;
-    data: Order;
+    data: {
+        id: string;
+        [key: string]: any;
+    };
 }
