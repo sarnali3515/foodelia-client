@@ -1,34 +1,486 @@
 "use client";
 
-import { Users, ShoppingCart, Utensils, DollarSign } from "lucide-react";
+import Link from "next/link";
+import {
+    Users,
+    ShoppingCart,
+    Utensils,
+    DollarSign,
+    Clock,
+    ChevronRight,
+    ArrowUpRight,
+    Package,
+    ChefHat,
+    Bike,
+    CheckCircle2,
+    XCircle,
+    UserCheck,
+    Store,
+    ShieldCheck,
+} from "lucide-react";
+import { useAdminUsers } from "@/hooks/admin";
+import { useAdminOrders } from "@/hooks/orders";
+import { useProviders } from "@/hooks/providers";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+
+const statusStyles: Record<string, string> = {
+    PLACED: "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+    PREPARING:
+        "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400",
+    READY: "bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400",
+    DELIVERED:
+        "bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400",
+    CANCELLED: "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400",
+};
+
+const statusDotStyles: Record<string, string> = {
+    PLACED: "bg-blue-500",
+    PREPARING: "bg-orange-500",
+    READY: "bg-purple-500",
+    DELIVERED: "bg-green-500",
+    CANCELLED: "bg-red-500",
+};
+
+function formatRelativeTime(dateStr: string) {
+    const now = new Date().getTime();
+    const then = new Date(dateStr).getTime();
+    const diff = now - then;
+
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return `${minutes} min${minutes > 1 ? "s" : ""} ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days} day${days > 1 ? "s" : ""} ago`;
+
+    return new Date(dateStr).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
 
 export default function AdminDashboard() {
+    const { users, isLoading: usersLoading } = useAdminUsers();
+    const { orders, isLoading: ordersLoading } = useAdminOrders();
+    const { providers, isLoading: providersLoading } = useProviders({});
+
+    const isLoading = usersLoading || ordersLoading || providersLoading;
+
+    const totalUsers = users.length;
+    const totalOrders = orders.length;
+    const totalProviders = providers.length;
+
+    const totalMeals = providers.reduce(
+        (sum, p) => sum + Number((p as any)._count?.meals || 0),
+        0
+    );
+
+    const totalRevenue = orders
+        .filter((o) => o.status === "DELIVERED")
+        .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
     const stats = [
-        { title: "Total Users", value: "1,248", icon: Users, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
-        { title: "Total Orders", value: "3,560", icon: ShoppingCart, color: "text-orange-500", bg: "bg-orange-50 dark:bg-orange-500/10" },
-        { title: "Total Meals", value: "450", icon: Utensils, color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10" },
-        { title: "Total Revenue", value: "৳1.2M", icon: DollarSign, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10" },
+        {
+            title: "Total Users",
+            value: totalUsers.toLocaleString(),
+            icon: Users,
+            color: "text-blue-500",
+            bg: "bg-blue-50 dark:bg-blue-500/10",
+        },
+        {
+            title: "Total Orders",
+            value: totalOrders.toLocaleString(),
+            icon: ShoppingCart,
+            color: "text-orange-500",
+            bg: "bg-orange-50 dark:bg-orange-500/10",
+        },
+        {
+            title: "Total Meals",
+            value: totalMeals.toLocaleString(),
+            icon: Utensils,
+            color: "text-green-500",
+            bg: "bg-green-50 dark:bg-green-500/10",
+        },
+        {
+            title: "Total Revenue",
+            value: `৳${totalRevenue.toLocaleString()}`,
+            icon: DollarSign,
+            color: "text-purple-500",
+            bg: "bg-purple-50 dark:bg-purple-500/10",
+        },
     ];
 
+    const recentOrders = [...orders]
+        .sort(
+            (a, b) =>
+                new Date(b.createdAt).getTime() -
+                new Date(a.createdAt).getTime()
+        )
+        .slice(0, 5);
+
+    const userBreakdown = [
+        {
+            role: "CUSTOMER",
+            label: "Customers",
+            count: users.filter((u) => u.role === "CUSTOMER").length,
+            icon: UserCheck,
+            barColor: "bg-orange-500",
+            textColor: "text-orange-500",
+        },
+        {
+            role: "PROVIDER",
+            label: "Providers",
+            count: users.filter((u) => u.role === "PROVIDER").length,
+            icon: Store,
+            barColor: "bg-blue-500",
+            textColor: "text-blue-500",
+        },
+        {
+            role: "ADMIN",
+            label: "Admins",
+            count: users.filter((u) => u.role === "ADMIN").length,
+            icon: ShieldCheck,
+            barColor: "bg-purple-500",
+            textColor: "text-purple-500",
+        },
+    ];
+
+    const maxUserCount = Math.max(
+        ...userBreakdown.map((u) => u.count),
+        1
+    );
+
+    const statusBreakdown = [
+        {
+            status: "PLACED",
+            label: "Placed",
+            count: orders.filter((o) => o.status === "PLACED").length,
+            icon: Package,
+            barColor: "bg-blue-500",
+            textColor: "text-blue-500",
+        },
+        {
+            status: "PREPARING",
+            label: "Preparing",
+            count: orders.filter((o) => o.status === "PREPARING").length,
+            icon: ChefHat,
+            barColor: "bg-orange-500",
+            textColor: "text-orange-500",
+        },
+        {
+            status: "READY",
+            label: "Ready",
+            count: orders.filter((o) => o.status === "READY").length,
+            icon: Bike,
+            barColor: "bg-purple-500",
+            textColor: "text-purple-500",
+        },
+        {
+            status: "DELIVERED",
+            label: "Delivered",
+            count: orders.filter((o) => o.status === "DELIVERED").length,
+            icon: CheckCircle2,
+            barColor: "bg-green-500",
+            textColor: "text-green-500",
+        },
+        {
+            status: "CANCELLED",
+            label: "Cancelled",
+            count: orders.filter((o) => o.status === "CANCELLED").length,
+            icon: XCircle,
+            barColor: "bg-red-500",
+            textColor: "text-red-500",
+        },
+    ];
+
+    const maxStatusCount = Math.max(
+        ...statusBreakdown.map((s) => s.count),
+        1
+    );
+
     return (
-        <div className="space-y-8">
-            <div>
-                <h1 className="text-3xl font-black text-gray-950 dark:text-white">Admin Dashboard</h1>
-                <p className="text-gray-500 mt-2">Platform overview and statistics.</p>
+        <div className="space-y-6 sm:space-y-8">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-gray-950 dark:text-white">
+                        Admin Dashboard
+                    </h1>
+                    <p className="text-gray-500 mt-2">
+                        Platform overview and statistics.
+                    </p>
+                </div>
+
+                <Link href="/admin/all-orders">
+                    <Button className="rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold h-10 px-5 shadow-sm">
+                        <ShoppingCart className="w-4 h-4 mr-2" />
+                        View All Orders
+                    </Button>
+                </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {stats.map((stat, i) => (
-                    <div key={i} className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-4">
-                        <div className={`w-14 h-14 rounded-full flex items-center justify-center ${stat.bg} ${stat.color}`}>
-                            <stat.icon className="w-6 h-6" />
+            {/* Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                {isLoading
+                    ? [...Array(4)].map((_, i) => (
+                        <div
+                            key={i}
+                            className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm"
+                        >
+                            <Skeleton className="w-14 h-14 rounded-full mb-4" />
+                            <Skeleton className="h-3 w-20 mb-2" />
+                            <Skeleton className="h-6 w-24" />
                         </div>
+                    ))
+                    : stats.map((stat, i) => (
+                        <div
+                            key={i}
+                            className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-4"
+                        >
+                            <div
+                                className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${stat.bg} ${stat.color}`}
+                            >
+                                <stat.icon className="w-6 h-6" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold text-gray-500">
+                                    {stat.title}
+                                </p>
+                                <h3 className="text-2xl font-black text-gray-950 dark:text-white wrap-break-word">
+                                    {stat.value}
+                                </h3>
+                            </div>
+                        </div>
+                    ))}
+            </div>
+
+            {/* Main grid */}
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
+                {/* Recent Orders */}
+                <div className="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl sm:rounded-2xl shadow-sm overflow-hidden">
+                    <div className="flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 border-b border-gray-100 dark:border-gray-800">
                         <div>
-                            <p className="text-sm font-bold text-gray-500">{stat.title}</p>
-                            <h3 className="text-2xl font-black text-gray-950 dark:text-white">{stat.value}</h3>
+                            <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white">
+                                Recent Orders
+                            </h2>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Latest orders across the platform
+                            </p>
                         </div>
+
+                        <Link
+                            href="/admin/all-orders"
+                            className="flex items-center gap-1 text-sm font-semibold text-orange-500 hover:text-orange-600 transition-colors"
+                        >
+                            View All
+                            <ArrowUpRight className="w-4 h-4" />
+                        </Link>
                     </div>
-                ))}
+
+                    {isLoading ? (
+                        <div className="p-5 space-y-4">
+                            {[...Array(3)].map((_, i) => (
+                                <div key={i} className="flex items-center gap-4">
+                                    <Skeleton className="w-10 h-10 rounded-lg" />
+                                    <div className="flex-1 space-y-2">
+                                        <Skeleton className="h-4 w-40" />
+                                        <Skeleton className="h-3 w-56" />
+                                    </div>
+                                    <Skeleton className="h-4 w-16" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : recentOrders.length === 0 ? (
+                        <div className="py-12 text-center">
+                            <ShoppingCart className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+                            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                                No orders yet
+                            </p>
+                            <p className="text-xs text-gray-400 mt-1">
+                                Orders will appear here.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                            {recentOrders.map((order) => {
+                                const itemsSummary = order.orderItems
+                                    ?.map((i) => `${i.quantity}x ${i.mealName}`)
+                                    .join(", ");
+
+                                const statusClass =
+                                    statusStyles[order.status] ||
+                                    statusStyles.PLACED;
+                                const dotClass =
+                                    statusDotStyles[order.status] ||
+                                    statusDotStyles.PLACED;
+
+                                return (
+                                    <div
+                                        key={order.id}
+                                        className="px-5 sm:px-6 py-4 hover:bg-gray-50/70 dark:hover:bg-white/2 transition-colors"
+                                    >
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div className="flex items-start gap-3 min-w-0">
+                                                <div className="w-10 h-10 rounded-lg bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center shrink-0">
+                                                    <ShoppingCart className="w-5 h-5 text-orange-500" />
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    <h3 className="font-semibold text-sm text-gray-900 dark:text-white">
+                                                        {order.customer?.name ||
+                                                            "Customer"}
+                                                    </h3>
+
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">
+                                                        {itemsSummary || "Items"}
+                                                    </p>
+
+                                                    <div className="flex flex-wrap items-center gap-3 mt-2">
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-md ${statusClass}`}
+                                                        >
+                                                            <span
+                                                                className={`w-1.5 h-1.5 rounded-full ${dotClass}`}
+                                                            />
+                                                            {order.status}
+                                                        </span>
+
+                                                        <span className="flex items-center gap-1 text-xs text-gray-400">
+                                                            <Clock className="w-3.5 h-3.5" />
+                                                            {formatRelativeTime(
+                                                                order.createdAt
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 pl-13 sm:pl-0">
+                                                <p className="text-base font-bold text-gray-900 dark:text-white">
+                                                    ৳{order.totalAmount}
+                                                </p>
+
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+
+                {/* Right sidebar */}
+                <div className="space-y-5 sm:space-y-6">
+                    {/* User Role Breakdown */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl sm:rounded-2xl shadow-sm p-5 sm:p-6">
+                        <div className="mb-5">
+                            <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white">
+                                User Breakdown
+                            </h2>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Users by role
+                            </p>
+                        </div>
+
+                        {isLoading ? (
+                            <div className="space-y-3">
+                                {[...Array(3)].map((_, i) => (
+                                    <Skeleton key={i} className="h-10" />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {userBreakdown.map((item) => (
+                                    <div key={item.role}>
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-2">
+                                                <item.icon
+                                                    className={`w-4 h-4 ${item.textColor}`}
+                                                />
+                                                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                                    {item.label}
+                                                </span>
+                                            </div>
+                                            <span className="text-sm font-black text-gray-900 dark:text-white tabular-nums">
+                                                {item.count}
+                                            </span>
+                                        </div>
+
+                                        <div className="w-full h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                            <div
+                                                className={`h-full ${item.barColor} rounded-full transition-all duration-500`}
+                                                style={{
+                                                    width: `${(item.count /
+                                                        maxUserCount) *
+                                                        100
+                                                        }%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Order Status Breakdown */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl sm:rounded-2xl shadow-sm p-5 sm:p-6">
+                        <div className="mb-5">
+                            <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white">
+                                Order Status
+                            </h2>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Breakdown of all orders
+                            </p>
+                        </div>
+
+                        {isLoading ? (
+                            <div className="space-y-3">
+                                {[...Array(5)].map((_, i) => (
+                                    <Skeleton key={i} className="h-10" />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {statusBreakdown.map((item) => (
+                                    <div key={item.status}>
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <div className="flex items-center gap-2">
+                                                <item.icon
+                                                    className={`w-4 h-4 ${item.textColor}`}
+                                                />
+                                                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                                    {item.label}
+                                                </span>
+                                            </div>
+                                            <span className="text-sm font-black text-gray-900 dark:text-white tabular-nums">
+                                                {item.count}
+                                            </span>
+                                        </div>
+
+                                        <div className="w-full h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                            <div
+                                                className={`h-full ${item.barColor} rounded-full transition-all duration-500`}
+                                                style={{
+                                                    width: `${(item.count /
+                                                        maxStatusCount) *
+                                                        100
+                                                        }%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );

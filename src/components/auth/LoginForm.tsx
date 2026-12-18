@@ -308,11 +308,11 @@ function LoginFormContent() {
                 </form>
 
                 <div className="relative flex items-center my-6">
-                    <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
+                    <div className="grow border-t border-gray-200 dark:border-gray-700" />
                     <span className="px-4 text-xs font-medium text-gray-400 dark:text-gray-500">
                         OR CONTINUE WITH
                     </span>
-                    <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
+                    <div className="grow border-t border-gray-200 dark:border-gray-700" />
                 </div>
 
                 <Button
