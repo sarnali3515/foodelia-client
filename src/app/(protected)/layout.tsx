@@ -5,7 +5,7 @@ import { AuthGuard } from "@/components/shared/AuthGuard";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
         <AuthGuard allowedRoles={["CUSTOMER"]}>
-            <Navbar />
+            {/* <Navbar /> */}
             <div className="">
 
                 <main className="">{children}</main>

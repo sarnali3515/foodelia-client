@@ -753,7 +753,7 @@ export function Navbar() {
                                 </button>
 
                                 {notificationOpen && (
-                                    <div className="absolute right-0 top-full mt-3 w-80 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl overflow-hidden z-50">
+                                    <div className="absolute -right-16 top-full mt-3 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xl overflow-hidden z-50">
                                         <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
                                             <p className="text-sm font-bold text-gray-900 dark:text-white">
                                                 Notifications

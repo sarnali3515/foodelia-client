@@ -33,24 +33,24 @@ export function MealReviews({ mealId }: { mealId: string }) {
                         Customer Reviews
                     </h2>
 
-                    <div className="flex items-center gap-2 mt-2">
-                        <div className="flex gap-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2">
+                        <div className="flex gap-1 shrink-0">
                             {[1, 2, 3, 4, 5].map((star) => (
                                 <Star
                                     key={star}
                                     className={`w-5 h-5 ${star <= Math.round(averageRating)
-                                        ? "fill-yellow-400 text-yellow-400"
-                                        : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
+                                            ? "fill-yellow-400 text-yellow-400"
+                                            : "fill-gray-200 text-gray-200 dark:fill-gray-700 dark:text-gray-700"
                                         }`}
                                 />
                             ))}
                         </div>
 
-                        <span className="text-sm font-bold text-gray-700 dark:text-gray-300">
+                        <span className="text-sm font-bold text-gray-700 dark:text-gray-300 whitespace-nowrap">
                             {formattedRating} out of 5
                         </span>
 
-                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                        <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                             ({meta?.total || 0} Reviews)
                         </span>
                     </div>

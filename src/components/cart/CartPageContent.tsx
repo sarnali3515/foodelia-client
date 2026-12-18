@@ -300,7 +300,7 @@ export default function CartPageContent() {
                 </div>
 
                 {items.length === 0 ? (
-                    <div className="text-center py-32 bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800">
+                    <div className="text-center py-14 md:py-32 bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800">
                         <div className="w-24 h-24 bg-gray-50 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
                             <ShoppingBag className="w-10 h-10 text-gray-400" />
                         </div>
