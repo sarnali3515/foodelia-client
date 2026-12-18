@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -13,6 +14,7 @@ import {
     ShieldCheck,
     Heart,
     ArrowLeft,
+    CookingPot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -33,6 +35,7 @@ export function MealDetails({ id }: { id: string }) {
     const pathname = usePathname();
 
     const [quantity, setQuantity] = useState(1);
+    const [imageError, setImageError] = useState(false);
 
     const averageRating =
         reviews.length > 0
@@ -117,17 +120,30 @@ export function MealDetails({ id }: { id: string }) {
 
                     <div className="w-full lg:w-1/2 p-4 sm:p-5 lg:p-6 2xl:p-8">
                         <div className="relative w-full h-64 sm:h-80 lg:h-100 2xl:h-125 rounded-[1.5rem] overflow-hidden group">
-                            <Image
-                                src={
-                                    meal.image ||
-                                    "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1000&auto=format&fit=crop"
-                                }
-                                alt={meal.name}
-                                fill
-                                priority
-                                sizes="(max-width: 1024px) 100vw, 50vw"
-                                className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                            />
+                            {meal.image && !imageError ? (
+                                <Image
+                                    src={meal.image}
+                                    alt={meal.name}
+                                    fill
+                                    priority
+                                    sizes="(max-width: 1024px) 100vw, 50vw"
+                                    className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                                    onError={() => setImageError(true)}
+                                />
+                            ) : (
+                                <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-linear-to-br from-[#FFF1E5] via-[#FFE2C5] to-[#F8C99F] dark:from-[#35231B] dark:via-[#62402D] dark:to-[#241914]">
+                                    <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-orange-400/20 blur-3xl" />
+                                    <div className="absolute -bottom-20 -left-16 w-72 h-72 rounded-full bg-amber-500/20 blur-3xl" />
+
+                                    <div className="relative w-28 h-28 rounded-full border border-orange-500/15 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-sm flex items-center justify-center shadow-lg">
+                                        <CookingPot className="w-12 h-12 text-orange-500/70 dark:text-orange-300/70" />
+                                    </div>
+
+                                    <span className="absolute bottom-5 left-6 text-orange-900/10 dark:text-white/10 text-6xl font-black select-none">
+                                        {meal.name?.charAt(0)?.toUpperCase() || "M"}
+                                    </span>
+                                </div>
+                            )}
 
                             <div className="absolute top-4 left-4 flex flex-wrap gap-2 pr-12">
                                 <span className="bg-white/90 dark:bg-black/70 backdrop-blur-md text-gray-900 dark:text-white text-[10px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-sm">

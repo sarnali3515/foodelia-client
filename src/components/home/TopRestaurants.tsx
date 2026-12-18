@@ -167,7 +167,13 @@ export function TopRestaurants() {
         );
     }
 
-    const displayProviders = providers.slice(0, 3);
+    const displayProviders = [...providers]
+        .sort(
+            (a, b) =>
+                new Date(a.createdAt ?? 0).getTime() -
+                new Date(b.createdAt ?? 0).getTime()
+        )
+        .slice(0, 3);
 
     return (
         <section className="py-16 sm:py-24 bg-white dark:bg-gray-950 transition-colors duration-300 overflow-hidden">

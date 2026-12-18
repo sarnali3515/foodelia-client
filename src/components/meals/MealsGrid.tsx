@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Star, Clock, Plus, Loader2 } from "lucide-react";
+import { Star, Clock, Plus, Loader2, UtensilsCrossed, CookingPot } from "lucide-react";
 import { Meal } from "@/types/meal";
 import { useAddToCart } from "@/hooks/cart";
 import { useAuth } from "@/hooks/useAuth";
@@ -93,13 +93,28 @@ export function MealsGrid({ meals, isLoading }: MealsGridProps) {
                         className="group relative bg-white dark:bg-gray-900 rounded-[2rem] p-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_50px_-12px_rgba(249,115,22,0.2)] border border-gray-100 dark:border-gray-800 transition-all duration-500 hover:-translate-y-2 flex flex-col"
                     >
                         <div className="relative w-full h-50 rounded-[1.5rem] overflow-hidden mb-4 shrink-0">
-                            <Image
-                                src={meal.image}
-                                alt={meal.name}
-                                fill
-                                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                                className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
-                            />
+                            {meal.image ? (
+                                <Image
+                                    src={meal.image}
+                                    alt={meal.name}
+                                    fill
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                                    className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                                />
+                            ) : (
+                                <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-linear-to-br from-[#FFF1E5] via-[#FFE2C5] to-[#F8C99F] dark:from-[#35231B] dark:via-[#62402D] dark:to-[#241914]">
+                                    <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-orange-400/20 blur-3xl" />
+                                    <div className="absolute -bottom-20 -left-16 w-72 h-72 rounded-full bg-amber-500/20 blur-3xl" />
+
+                                    <div className="relative w-28 h-28 rounded-full border border-orange-500/15 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-sm flex items-center justify-center shadow-lg">
+                                        <CookingPot className="w-12 h-12 text-orange-500/70 dark:text-orange-300/70" />
+                                    </div>
+
+                                    <span className="absolute bottom-5 left-6 text-orange-900/10 dark:text-white/10 text-6xl font-black select-none">
+                                        {meal.name?.charAt(0)?.toUpperCase() || "M"}
+                                    </span>
+                                </div>
+                            )}
 
                             <div className="absolute top-3 right-3 bg-white/90 dark:bg-black/70 backdrop-blur-md text-gray-900 dark:text-white text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm z-10">
                                 <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
