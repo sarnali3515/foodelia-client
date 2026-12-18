@@ -7,6 +7,7 @@ export interface Meal {
     time?: string;
     rating?: number;
     reviewCount?: number;
+    isAvailable?: boolean;
     _count?: { reviews: number };
     reviews?: Array<{ rating: number }>;
     createdAt: string;
