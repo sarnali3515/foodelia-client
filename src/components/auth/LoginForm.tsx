@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
@@ -33,6 +34,7 @@ function LoginFormContent() {
     const { user, role, isLoading: authLoading } = useAuth();
 
     const [isLoading, setIsLoading] = useState(false);
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
     const [resending, setResending] = useState(false);
@@ -49,6 +51,7 @@ function LoginFormContent() {
     useEffect(() => {
         if (!authLoading && user) {
             const callbackUrl = searchParams.get("callbackUrl");
+
             if (callbackUrl) {
                 router.replace(callbackUrl);
             } else {
@@ -60,6 +63,7 @@ function LoginFormContent() {
     }, [user, role, authLoading, router, searchParams]);
 
     const callbackUrl = searchParams.get("callbackUrl");
+
     const loginHref = callbackUrl
         ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
         : "/login";
@@ -95,6 +99,7 @@ function LoginFormContent() {
             } else {
                 router.replace("/");
             }
+
             router.refresh();
         } catch {
             toast.error("Something went wrong!");
@@ -103,10 +108,30 @@ function LoginFormContent() {
         }
     };
 
+    const handleGoogleLogin = async () => {
+        setIsGoogleLoading(true);
+
+        try {
+            const { error } = await signIn.social({
+                provider: "google",
+                callbackURL: `${window.location.origin}${callbackUrl || "/"}`,
+            });
+
+            if (error) {
+                toast.error(error.message || "Google login failed");
+                setIsGoogleLoading(false);
+            }
+        } catch {
+            toast.error("Something went wrong!");
+            setIsGoogleLoading(false);
+        }
+    };
+
     const handleResend = async () => {
         if (!unverifiedEmail) return;
 
         setResending(true);
+
         try {
             const { error } = await sendVerificationEmail({
                 email: unverifiedEmail,
@@ -181,7 +206,6 @@ function LoginFormContent() {
                                 </span>
                             )}
                         </Button>
-
                     </div>
                 </div>
             </div>
@@ -190,7 +214,7 @@ function LoginFormContent() {
 
     // ---------- Login form ----------
     return (
-        <div className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-7 sm:p-9 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
+        <div className="relative mt-18 w-full max-w-lg overflow-hidden rounded-[2rem] border border-orange-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-7 sm:p-9 shadow-[0_20px_60px_-20px_rgba(249,115,22,0.15)] dark:shadow-black/30 transition-colors duration-300">
             <div className="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-orange-100/60 dark:bg-orange-500/10 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-orange-50 dark:bg-orange-500/5 blur-3xl pointer-events-none" />
 
@@ -219,8 +243,10 @@ function LoginFormContent() {
                         <Label htmlFor="email" className="text-sm font-bold text-gray-700 dark:text-gray-300">
                             Email Address
                         </Label>
+
                         <div className="relative">
                             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
+
                             <Input
                                 id="email"
                                 type="email"
@@ -229,6 +255,7 @@ function LoginFormContent() {
                                 className={`h-12 pl-11 rounded-xl bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-orange-500 focus-visible:border-orange-400 transition-all ${errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}`}
                             />
                         </div>
+
                         {errors.email && (
                             <p className="text-xs font-medium text-red-500">
                                 {errors.email.message}
@@ -242,8 +269,10 @@ function LoginFormContent() {
                                 Password
                             </Label>
                         </div>
+
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
+
                             <Input
                                 id="password"
                                 type={showPassword ? "text" : "password"}
@@ -251,6 +280,7 @@ function LoginFormContent() {
                                 {...register("password")}
                                 className={`h-12 pl-11 pr-12 rounded-xl bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus-visible:ring-orange-500 focus-visible:border-orange-400 transition-all ${errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}`}
                             />
+
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
@@ -260,6 +290,7 @@ function LoginFormContent() {
                                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
                         </div>
+
                         {errors.password && (
                             <p className="text-xs font-medium text-red-500">
                                 {errors.password.message}
@@ -269,12 +300,60 @@ function LoginFormContent() {
 
                     <Button
                         type="submit"
-                        disabled={isLoading}
+                        disabled={isLoading || isGoogleLoading}
                         className="w-full h-12 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition-all duration-300 group"
                     >
                         {isLoading ? "Logging in..." : "Login"}
                     </Button>
                 </form>
+
+                <div className="relative flex items-center my-6">
+                    <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
+                    <span className="px-4 text-xs font-medium text-gray-400 dark:text-gray-500">
+                        OR CONTINUE WITH
+                    </span>
+                    <div className="flex-grow border-t border-gray-200 dark:border-gray-700" />
+                </div>
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleGoogleLogin}
+                    disabled={isGoogleLoading || isLoading}
+                    className="w-full h-12 rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-semibold text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                >
+                    {isGoogleLoading ? (
+                        <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
+                    ) : (
+                        <svg
+                            className="w-5 h-5 mr-2"
+                            viewBox="0 0 48 48"
+                            aria-hidden="true"
+                        >
+                            <path
+                                fill="#EA4335"
+                                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+                                transform="translate(0 4)"
+                            />
+                            <path
+                                fill="#4285F4"
+                                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.27 5.64c4.25-3.92 7.51-9.69 7.51-17.29Z"
+                            />
+                            <path
+                                fill="#FBBC05"
+                                d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z"
+                                transform="translate(0 4)"
+                            />
+                            <path
+                                fill="#34A853"
+                                d="M24 48c6.47 0 11.9-2.13 15.86-5.81l-7.27-5.64c-2.02 1.35-4.6 2.15-8.59 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
+                                transform="translate(0 -4)"
+                            />
+                        </svg>
+                    )}
+
+                    {isGoogleLoading ? "Connecting..." : "Continue with Google"}
+                </Button>
 
                 <div className="mt-7 pt-6 border-t border-gray-100 dark:border-gray-800 text-center text-sm text-gray-500 dark:text-gray-400">
                     Don&apos;t have an account?{" "}
