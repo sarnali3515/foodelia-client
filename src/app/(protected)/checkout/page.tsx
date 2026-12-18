@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, Suspense } from "react";
@@ -60,6 +61,13 @@ function CheckoutContent() {
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
     ) => {
         const { name, value } = e.target;
+
+        if (name === "phone") {
+            const digitsOnly = value.replace(/\D/g, "").slice(0, 11);
+            setFormData((prev) => ({ ...prev, phone: digitsOnly }));
+            return;
+        }
+
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
@@ -114,6 +122,11 @@ function CheckoutContent() {
 
         if (!formData.deliveryAddress.trim() || !formData.phone.trim()) {
             toast.error("Please fill in all required fields.");
+            return;
+        }
+
+        if (!/^01[3-9]\d{8}$/.test(formData.phone)) {
+            toast.error("Please enter a valid 11-digit Bangladeshi phone number.");
             return;
         }
 
@@ -236,7 +249,7 @@ function CheckoutContent() {
                                         name="deliveryAddress"
                                         value={formData.deliveryAddress}
                                         onChange={handleChange}
-                                        placeholder="House 12, Road 5, Dhanmondi, Dhaka 1205"
+                                        placeholder="Your full address"
                                         rows={3}
                                         required
                                         className="flex w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 px-4 py-3 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 resize-none"
@@ -250,9 +263,15 @@ function CheckoutContent() {
                                         <Input
                                             id="phone"
                                             name="phone"
+                                            type="tel"
+                                            inputMode="numeric"
                                             value={formData.phone}
                                             onChange={handleChange}
-                                            placeholder="01712345678"
+                                            placeholder="01XXXXXXXXX"
+                                            minLength={11}
+                                            maxLength={11}
+                                            pattern="[0-9]{11}"
+                                            title="Phone number must be exactly 11 digits"
                                             required
                                             className="pl-11 h-12 rounded-xl bg-gray-50 dark:bg-gray-950 border-gray-200 dark:border-gray-800 focus-visible:ring-orange-500"
                                         />

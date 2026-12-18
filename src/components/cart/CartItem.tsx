@@ -1,6 +1,8 @@
+
 "use client";
 
-import { Minus, Plus, Trash2, Check } from "lucide-react";
+import { useState } from "react";
+import { Minus, Plus, Trash2, Check, CookingPot } from "lucide-react";
 
 interface CartItemProps {
     item: {
@@ -26,6 +28,8 @@ export function CartItem({
     onToggleSelect,
     selectDisabled = false,
 }: CartItemProps) {
+    const [imageError, setImageError] = useState(false);
+
     return (
         <div
             className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl border shadow-sm transition-all hover:shadow-md ${selected
@@ -50,13 +54,25 @@ export function CartItem({
                     {selected && <Check className="w-3.5 h-3.5" />}
                 </button>
 
-                <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                    />
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
+                    {item.image && !imageError ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-full h-full object-cover"
+                            onError={() => setImageError(true)}
+                        />
+                    ) : (
+                        <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-linear-to-br from-[#FFF1E5] via-[#FFE2C5] to-[#F8C99F] dark:from-[#35231B] dark:via-[#62402D] dark:to-[#241914]">
+                            <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-orange-400/20 blur-2xl" />
+                            <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-amber-500/20 blur-2xl" />
+
+                            <div className="relative w-12 h-12 rounded-full border border-orange-500/15 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-sm flex items-center justify-center shadow-sm">
+                                <CookingPot className="w-6 h-6 text-orange-500/70 dark:text-orange-300/70" />
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex-1 min-w-0">

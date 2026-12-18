@@ -34,7 +34,7 @@ const registerSchema = z.object({
     password: z.string().min(6, "Password must be at least 6 characters"),
     phone: z
         .string()
-        .min(11, "Phone number must be at least 11 characters")
+        .regex(/^01[3-9]\d{8}$/, "Enter a valid 11-digit Bangladeshi phone number")
         .optional()
         .or(z.literal("")),
     image: z.string().url("Invalid image URL").optional().or(z.literal("")),
@@ -330,8 +330,14 @@ function RegisterFormContent() {
                             <Input
                                 id="phone"
                                 type="tel"
-                                placeholder="01712345678"
-                                {...register("phone")}
+                                inputMode="numeric"
+                                placeholder="01XXXXXXXXX"
+                                maxLength={11}
+                                {...register("phone", {
+                                    onChange: (e) => {
+                                        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 11);
+                                    },
+                                })}
                                 className={inputClass(!!errors.phone)}
                             />
                         </div>
