@@ -27,11 +27,11 @@ export default function RestaurantDetailsPage({ params }: { params: Promise<{ id
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
     const [searchQuery, setSearchQuery] = useState("");
     const [minRating, setMinRating] = useState(0);
-    const [maxPrice, setMaxPrice] = useState(1000);
+    const [maxPrice, setMaxPrice] = useState(1500);
 
     const clearFilters = () => {
         setMinRating(0);
-        setMaxPrice(1000);
+        setMaxPrice(1500);
         setSelectedCategoryId("");
     };
 

@@ -35,13 +35,25 @@ export function RestaurantMeals({
     const [imageError, setImageError] = useState<Record<string, boolean>>({});
 
     const filteredMeals = meals.filter((meal) => {
-        const matchRating = (meal.rating || 0) >= minRating;
-        const matchPrice = meal.price <= maxPrice;
+        const reviews = meal.reviews || [];
+
+        const averageRating =
+            meal.rating !== undefined
+                ? Number(meal.rating)
+                : reviews.length > 0
+                    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+                    : 0;
+
+        const matchRating = averageRating >= minRating;
+        const matchPrice = Number(meal.price) <= maxPrice;
+
         const matchCategory =
-            selectedCategoryId === "" || meal.category?.id === selectedCategoryId;
+            selectedCategoryId === "" ||
+            (meal.category?.id ?? (meal as any).categoryId) === selectedCategoryId;
+
         const matchSearch = meal.name
             .toLowerCase()
-            .includes(searchQuery.toLowerCase());
+            .includes(searchQuery.trim().toLowerCase());
 
         return matchRating && matchPrice && matchCategory && matchSearch;
     });

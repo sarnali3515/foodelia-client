@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MealsFilter } from "@/components/meals/MealsFilter";
 import { MealsGrid } from "@/components/meals/MealsGrid";
 import { MealsSidebar } from "@/components/meals/MealsSidebar";
@@ -20,14 +20,20 @@ export default function MealsPage() {
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
     const [searchQuery, setSearchQuery] = useState("");
     const [minRating, setMinRating] = useState(0);
-    const [maxPrice, setMaxPrice] = useState(1000);
+    const [maxPrice, setMaxPrice] = useState(1500);
 
     const { meals, isLoading } = useMeals({
         search: searchQuery,
         categoryId: selectedCategoryId,
-        minRating,
+        // minRating,
         maxPrice,
     });
+    const filteredMeals = useMemo(() => {
+        return meals.filter((meal) => {
+            const rating = meal.rating ?? 0;
+            return rating >= minRating;
+        });
+    }, [meals, minRating]);
 
     const { categories: fetchedCategories } = useCategories();
 
@@ -35,7 +41,7 @@ export default function MealsPage() {
 
     const clearFilters = () => {
         setMinRating(0);
-        setMaxPrice(1000);
+        setMaxPrice(1500);
         setSelectedCategoryId("");
     };
 
@@ -70,7 +76,7 @@ export default function MealsPage() {
 
                     <div className="flex-1 w-full">
                         <MealsGrid
-                            meals={meals}
+                            meals={filteredMeals}
                             isLoading={isLoading}
                         />
                     </div>
